@@ -5,7 +5,11 @@ import type {
   CompanionStats,
 } from "@shared/types/companion.types";
 import type { ServerStatus } from "@shared/types/server/server.types";
-import type { ContentUpdatesParams } from "@shared/types/notification.types";
+import type {
+  ContentUpdatesParams,
+  SchedulerNotificationParams,
+} from "@shared/types/notification.types";
+import type { NotifyChannel } from "@shared/types/scheduler.types";
 import type { ITask } from "@shared/types/task.types";
 
 /** Internal domain events, not exposed to extensions */
@@ -58,6 +62,19 @@ export interface AppEventMap {
   /** Player and countdown events from the plugin */
   "companion.events": { serverId: string; events: CompanionEvent[] };
   /** TPS stayed low for a while */
+  /** Finished stdout or stderr line, the scheduler matches console triggers */
+  "server.console_line": { serverId: string; line: string };
+  /** A notify step of a scheduler task */
+  "scheduler.message": {
+    params: SchedulerNotificationParams & { text: string };
+    /** Users picked by the task, or everyone who can see the server */
+    userIds: string[] | "server";
+    channels: NotifyChannel[];
+  };
+  "scheduler.failed": {
+    params: SchedulerNotificationParams & { error: string };
+    ownerId: string;
+  };
   "server.low_tps": { serverId: string; serverName: string; tps: number };
   /** Once per release, the version is remembered in the config */
   "panel.update_available": { version: string; currentVersion: string; url: string };

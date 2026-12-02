@@ -56,6 +56,11 @@ export class ServerEventsService {
     }
   }
 
+  /** Output line without colors, for scheduler console triggers */
+  emitConsoleLine(serverId: string, line: string) {
+    this.events.emit("server.console_line", { serverId, line });
+  }
+
   emitServerQueryData(serverId: string, queryData: WsServerQueryInfo) {
     this.broadcast.emitServerQueryData(serverId, queryData);
   }

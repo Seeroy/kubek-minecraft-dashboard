@@ -5,9 +5,10 @@ import { Badge } from "@/shared/ui/badge";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Plate } from "@/shared/ui/plate";
 import { ScheduledRunStatus, type IScheduledTask, type IScheduledTaskRun } from "@shared/types/scheduler.types";
-import { AlertTriangle, Check, Clock, History, Loader2 } from "lucide-react";
-import { actionLook, shortDateTime } from "../lib/look";
+import { AlertTriangle, Check, CircleSlash, Clock, Loader2 } from "lucide-react";
+import { shortDateTime } from "../lib/look";
 import { formatRunDuration } from "../lib/schedule";
+import { RunTimeline } from "../ui/RunTimeline";
 
 export interface RunInfoProps {
   run: IScheduledTaskRun;
@@ -20,72 +21,38 @@ declare module "@/shared/types/modal-registry" {
   }
 }
 
-const statusLook = {
+export const runStatusLook = {
   [ScheduledRunStatus.SUCCESS]: { icon: Check, tone: "green" },
   [ScheduledRunStatus.FAILED]: { icon: AlertTriangle, tone: "red" },
   [ScheduledRunStatus.RUNNING]: { icon: Loader2, tone: "blue" },
+  [ScheduledRunStatus.SKIPPED]: { icon: CircleSlash, tone: "gray" },
 } as const;
 
 export default function RunInfoModal({ isOpen, onClose, run, task }: ModalProps<void> & RunInfoProps) {
   const { t } = useTranslation("modules.scheduler");
-  const look = task ? actionLook[task.action] : { icon: History, tone: "gray" as const };
-  const status = statusLook[run.status];
+  const status = runStatusLook[run.status];
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[620px]">
+      <DialogContent className="sm:max-w-[680px]">
         <DialogHeader className="flex-row items-center gap-3">
-          <Plate tone={look.tone}>
-            <look.icon />
+          <Plate tone={status.tone}>
+            <status.icon className={run.status === ScheduledRunStatus.RUNNING ? "animate-spin" : undefined} />
           </Plate>
           <div className="min-w-0">
             <DialogTitle className="truncate">{task?.name ?? t("runs.deletedTask")}</DialogTitle>
-            <DialogDescription>{task ? t(`actions.${task.action}`) : run.taskId}</DialogDescription>
+            <DialogDescription className="flex flex-wrap items-center gap-2">
+              {t(`status.${run.status}`)}
+              <Badge variant="secondary">{t(`trigger.${run.triggeredBy}`)}</Badge>
+              <span className="flex items-center gap-1 tabular-nums">
+                <Clock className="size-3" />
+                {shortDateTime(run.startedAt)} · {formatRunDuration(run.durationMs, t)}
+              </span>
+            </DialogDescription>
           </div>
         </DialogHeader>
-        <DialogBody className="grid gap-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex items-center gap-3 rounded-md border border-border bg-subtle p-3">
-              <Plate tone={status.tone} size="sm">
-                <status.icon className={run.status === ScheduledRunStatus.RUNNING ? "animate-spin" : undefined} />
-              </Plate>
-              <div>
-                <div className="label-caps">{t("runInfo.status")}</div>
-                <div className="flex items-center gap-2 text-[13.5px] font-semibold">
-                  {t(`status.${run.status}`)}
-                  <Badge variant="secondary">{t(`trigger.${run.triggeredBy}`)}</Badge>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-md border border-border bg-subtle p-3">
-              <Plate tone="cyan" size="sm">
-                <Clock />
-              </Plate>
-              <div>
-                <div className="label-caps">{t("runInfo.time")}</div>
-                <div className="text-[13.5px] font-semibold tabular-nums">
-                  {shortDateTime(run.startedAt)} · {formatRunDuration(run.durationMs, t)}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {run.output && (
-            <section className="grid gap-2">
-              <div className="label-caps">{t("runInfo.output")}</div>
-              <pre className="max-h-64 scrollbar-thin overflow-auto rounded-md bg-code p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-code-foreground">
-                {run.output}
-              </pre>
-            </section>
-          )}
-          {run.error && (
-            <section className="grid gap-2">
-              <div className="label-caps text-danger">{t("runInfo.error")}</div>
-              <pre className="max-h-64 scrollbar-thin overflow-auto rounded-md bg-danger/8 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-danger">
-                {run.error}
-              </pre>
-            </section>
-          )}
+        <DialogBody className="max-h-[70vh] overflow-y-auto scrollbar-thin">
+          <RunTimeline run={run} task={task} />
         </DialogBody>
       </DialogContent>
     </Dialog>

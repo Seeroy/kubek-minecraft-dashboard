@@ -1,86 +1,97 @@
+import { scheduleCron, scheduleRunAt } from "@/core/utils/schedule";
 import { Injectable } from "@nestjs/common";
 import { SchedulerRegistry } from "@nestjs/schedule";
 import {
   type IScheduledTask,
   ScheduleMode,
   ScheduledRunTrigger,
+  type ScheduleTrigger,
 } from "@shared/types/scheduler.types";
 import { CronJob } from "cron";
+import { scheduleTriggers } from "./schedule-normalizer";
 
 const JOB_PREFIX = "scheduled-task:";
 
 export interface CronHandlers {
   fire: (task: IScheduledTask, trigger: ScheduledRunTrigger) => void;
-  /** One-shot task already fired, its job is gone */
+  /** A one time trigger fired, its job is gone */
   onceFired: (task: IScheduledTask) => void;
 }
 
-/**
- * One cron job per enabled task in the Nest registry
- */
+/** One cron job per schedule trigger of an enabled task */
 @Injectable()
 export class CronRegistrar {
   constructor(private readonly schedulerRegistry: SchedulerRegistry) {}
 
   register(task: IScheduledTask, handlers: CronHandlers): void {
-    const name = this.jobName(task.id);
-
-    if (task.mode === ScheduleMode.ONCE) {
-      if (!task.runAt) return;
-      const date = new Date(task.runAt);
-      if (date.getTime() <= Date.now()) return; // missed; will be ignored on bootstrap
-      const job = new CronJob(
-        date,
-        () => {
-          handlers.fire(task, ScheduledRunTrigger.ONCE);
-          // Disable after firing so it doesn't linger and so listEnabled excludes it
-          handlers.onceFired(task);
-          this.unregister(task.id);
-        },
-        null,
-        false,
-        task.timezone || undefined,
-      );
-      this.schedulerRegistry.addCronJob(name, job);
-      job.start();
-      return;
+    for (const trigger of scheduleTriggers(task.triggers)) {
+      this.registerTrigger(task, trigger, handlers);
     }
-
-    if (!task.cronExpression) return;
-    const job = new CronJob(
-      task.cronExpression,
-      () => handlers.fire(task, ScheduledRunTrigger.CRON),
-      null,
-      false,
-      task.timezone || undefined,
-    );
-    this.schedulerRegistry.addCronJob(name, job);
-    job.start();
   }
 
   unregister(taskId: string): void {
-    try {
-      this.schedulerRegistry.deleteCronJob(this.jobName(taskId));
-    } catch {
-      // ignore - not registered
+    const prefix = `${JOB_PREFIX}${taskId}:`;
+    for (const name of Array.from(this.schedulerRegistry.getCronJobs().keys())) {
+      if (name.startsWith(prefix)) this.remove(name);
     }
   }
 
   unregisterAll(): void {
-    for (const name of Array.from(
-      this.schedulerRegistry.getCronJobs().keys(),
-    )) {
-      if (name.startsWith(JOB_PREFIX)) {
-        try {
-          this.schedulerRegistry.deleteCronJob(name);
-        } catch {
-          // ignore
-        }
-      }
+    for (const name of Array.from(this.schedulerRegistry.getCronJobs().keys())) {
+      if (name.startsWith(JOB_PREFIX)) this.remove(name);
     }
   }
 
-  private jobName(taskId: string): string {
-    return `${JOB_PREFIX}${taskId}`;
+  private registerTrigger(
+    task: IScheduledTask,
+    trigger: ScheduleTrigger,
+    handlers: CronHandlers,
+  ): void {
+    const name = `${JOB_PREFIX}${task.id}:${trigger.id}`;
+    const timezone = task.timezone || undefined;
+
+    if (trigger.schedule.mode === ScheduleMode.ONCE) {
+      const at = scheduleRunAt(trigger.schedule);
+      // Missed while the panel was down, ignored
+      if (!at || at <= Date.now()) return;
+      const job = new CronJob(
+        new Date(at),
+        () => {
+          handlers.fire(task, ScheduledRunTrigger.ONCE);
+          this.remove(name);
+          handlers.onceFired(task);
+        },
+        null,
+        false,
+        timezone,
+      );
+      this.add(name, job);
+      return;
+    }
+
+    const cron = scheduleCron(trigger.schedule);
+    if (!cron) return;
+    const job = new CronJob(
+      cron,
+      () => handlers.fire(task, ScheduledRunTrigger.CRON),
+      null,
+      false,
+      timezone,
+    );
+    this.add(name, job);
+  }
+
+  private add(name: string, job: CronJob): void {
+    this.remove(name);
+    this.schedulerRegistry.addCronJob(name, job);
+    job.start();
+  }
+
+  private remove(name: string): void {
+    try {
+      this.schedulerRegistry.deleteCronJob(name);
+    } catch {
+      // Not registered
+    }
   }
 }

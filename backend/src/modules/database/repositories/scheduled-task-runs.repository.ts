@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
+  type IRunLog,
   IScheduledTaskRun,
   ScheduledRunStatus,
   ScheduledRunTrigger,
@@ -29,8 +30,8 @@ export class ScheduledTaskRunsRepository {
     this.sqlite.connection
       .prepare(
         `INSERT INTO scheduled_task_runs
-      (id, taskId, startedAt, finishedAt, durationMs, status, triggeredBy, output, error)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, taskId, startedAt, finishedAt, durationMs, status, triggeredBy, output, error, log)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -42,8 +43,39 @@ export class ScheduledTaskRunsRepository {
         input.triggeredBy,
         input.output,
         input.error,
+        input.log ? JSON.stringify(input.log) : null,
       );
     return { id, ...input };
+  }
+
+  /** Closes a run that was saved as running, the log is written as it goes */
+  update(
+    id: string,
+    fields: Partial<Pick<IScheduledTaskRun, "finishedAt" | "durationMs" | "status" | "output" | "error" | "log">>,
+  ): void {
+    const sets: string[] = [];
+    const params: (string | number | null)[] = [];
+    for (const [key, value] of Object.entries(fields)) {
+      if (value === undefined) continue;
+      sets.push(`${key} = ?`);
+      params.push(key === "log" ? JSON.stringify(value) : (value as string | number | null));
+    }
+    if (!sets.length) return;
+    this.sqlite.connection
+      .prepare(`UPDATE scheduled_task_runs SET ${sets.join(", ")} WHERE id = ?`)
+      .run(...params, id);
+  }
+
+  /** Runs cut short by a panel restart stay running forever otherwise */
+  failRunning(error: string): number {
+    const result = this.sqlite.connection
+      .prepare(
+        `UPDATE scheduled_task_runs SET status = '${ScheduledRunStatus.FAILED}', error = ?,
+           finishedAt = startedAt, durationMs = 0
+         WHERE status = '${ScheduledRunStatus.RUNNING}'`,
+      )
+      .run(error);
+    return Number((result as any).changes ?? 0);
   }
 
   findById(id: string): IScheduledTaskRun | null {
@@ -148,6 +180,16 @@ export class ScheduledTaskRunsRepository {
       triggeredBy: String(row.triggeredBy) as ScheduledRunTrigger,
       output: row.output ?? null,
       error: row.error ?? null,
+      log: parseLog(row.log),
     };
+  }
+}
+
+function parseLog(raw: unknown): IRunLog | null {
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    return JSON.parse(raw) as IRunLog;
+  } catch {
+    return null;
   }
 }

@@ -61,6 +61,24 @@ export class NotificationsService {
     }
   }
 
+  /** A scheduler task chose the channels itself, the category prefs don't apply */
+  notifyVia<K extends NotificationKind>(
+    draft: NotificationDraft<K>,
+    channels: NotificationChannel[],
+  ): number {
+    const spec = NOTIFICATION_KINDS[draft.kind];
+    const delivery = { kind: draft.kind, params: draft.params, spec };
+    const users = this.audience.resolve(draft.audience);
+    for (const user of users) {
+      for (const channel of channels) {
+        void this.channels[channel]
+          .deliver(user, delivery)
+          .catch((err) => this.logFailure(channel, user, err));
+      }
+    }
+    return users.length;
+  }
+
   list(
     userId: string,
     opts: { limit: number; unreadOnly: boolean; cursor?: string },

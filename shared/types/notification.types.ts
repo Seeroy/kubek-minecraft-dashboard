@@ -41,6 +41,15 @@ export interface NotificationParamsMap {
   };
   "panel.update_available": { version: string; currentVersion: string; url: string };
   "content.updates_available": ContentUpdatesParams;
+  "scheduler.message": SchedulerNotificationParams & { text: string };
+  "scheduler.failed": SchedulerNotificationParams & { error: string };
+}
+
+export interface SchedulerNotificationParams {
+  serverId: string;
+  serverName: string;
+  taskId: string;
+  taskName: string;
 }
 
 export interface ContentUpdatesParams {
@@ -160,6 +169,16 @@ export const NOTIFICATION_KINDS: Record<NotificationKind, NotificationKindSpec> 
   "content.updates_available": {
     category: NotificationCategory.CONTENT,
     severity: "info",
+    inbox: true,
+  },
+  "scheduler.message": {
+    category: NotificationCategory.TASKS,
+    severity: "info",
+    inbox: true,
+  },
+  "scheduler.failed": {
+    category: NotificationCategory.TASKS,
+    severity: "error",
     inbox: true,
   },
 };

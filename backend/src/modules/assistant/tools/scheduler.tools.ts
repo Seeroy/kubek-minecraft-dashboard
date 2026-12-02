@@ -1,24 +1,27 @@
-import type { CreateScheduledTaskDto } from "@/modules/scheduled-tasks/dto/scheduled-task.dto";
 import { ScheduledTasksService } from "@/modules/scheduled-tasks/scheduled-tasks.service";
 import { Injectable } from "@nestjs/common";
 import { AuditAction, AuditCategory } from "@shared/types/audit.types";
 import {
+  PowerAction,
   ScheduleMode,
-  SchedulerActionType,
-  type SchedulerActionPayload,
+  type ScheduledTaskInput,
+  type SchedulerStep,
+  StepType,
+  TriggerType,
 } from "@shared/types/scheduler.types";
+import { randomUUID } from "crypto";
 import { AccessArea } from "@shared/access/areas";
 import { z } from "zod";
 import { json, serverArgs, text } from "./tool-args";
 import { type AssistantTool, type ToolGroup, defineTool } from "./tool.types";
 
-const ACTIONS = {
-  start: SchedulerActionType.SERVER_START,
-  stop: SchedulerActionType.SERVER_STOP,
-  restart: SchedulerActionType.SERVER_RESTART,
-  command: SchedulerActionType.SERVER_COMMAND,
-  backup: SchedulerActionType.BACKUP_CREATE,
+const POWER = {
+  start: PowerAction.START,
+  stop: PowerAction.STOP,
+  restart: PowerAction.RESTART,
 } as const;
+
+const shortId = () => randomUUID().slice(0, 8);
 
 const createArgs = serverArgs({
   name: z.string().min(1).max(120),
@@ -67,9 +70,9 @@ export class SchedulerTools implements ToolGroup {
             this.scheduler.findByServerId(serverId).map((t) => ({
               name: t.name,
               enabled: t.enabled,
-              cron: t.cronExpression,
-              runAt: t.runAt ? new Date(t.runAt).toISOString() : null,
-              action: t.actionPayload,
+              triggers: t.triggers,
+              conditions: t.conditions.items.length ? t.conditions : undefined,
+              steps: t.steps,
               nextRunAt: t.nextRunAt
                 ? new Date(t.nextRunAt).toISOString()
                 : null,
@@ -101,7 +104,7 @@ export class SchedulerTools implements ToolGroup {
           ],
         }),
       run: ({ user }, args) => {
-        const task = this.scheduler.create(toDto(args), user);
+        const task = this.scheduler.create(args.serverId, toInput(args), user);
         const next = task.nextRunAt
           ? new Date(task.nextRunAt).toISOString()
           : "none";
@@ -116,22 +119,26 @@ export class SchedulerTools implements ToolGroup {
   }
 }
 
-function toDto(args: CreateArgs): CreateScheduledTaskDto {
-  const type = ACTIONS[args.action];
-  const action: SchedulerActionPayload =
-    type === SchedulerActionType.SERVER_COMMAND
-      ? { type, command: args.command!.trim() }
-      : type === SchedulerActionType.BACKUP_CREATE
-        ? { type, nameTemplate: "scheduled-{{date}}" }
-        : { type };
+function toInput(args: CreateArgs): ScheduledTaskInput {
+  const step: SchedulerStep =
+    args.action === "command"
+      ? { id: shortId(), type: StepType.COMMAND, command: args.command!.trim() }
+      : args.action === "backup"
+        ? { id: shortId(), type: StepType.BACKUP, nameTemplate: "scheduled-{stamp}" }
+        : { id: shortId(), type: StepType.POWER, action: POWER[args.action] };
   return {
     name: args.name,
-    serverId: args.serverId,
     enabled: true,
-    mode: args.cron ? ScheduleMode.CRON : ScheduleMode.ONCE,
-    cron: args.cron ? { expression: args.cron } : undefined,
-    once: args.runAt ? { isoDateTime: args.runAt } : undefined,
     timezone: args.timezone,
-    action,
+    triggers: [
+      {
+        id: shortId(),
+        type: TriggerType.SCHEDULE,
+        schedule: args.cron
+          ? { mode: ScheduleMode.CRON, expression: args.cron }
+          : { mode: ScheduleMode.ONCE, isoDateTime: args.runAt! },
+      },
+    ],
+    steps: [step],
   };
 }

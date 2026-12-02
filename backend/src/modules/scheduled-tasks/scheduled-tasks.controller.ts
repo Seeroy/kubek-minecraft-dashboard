@@ -3,6 +3,7 @@ import { AccessGuard } from "@/modules/auth/guards/access.guard";
 import { AccessArea } from "@shared/access/areas";
 import { ApiErrorResponses } from "@/core/decorators/api-error-responses.decorator";
 import { canAccessServer } from "@/core/utils/serverAccess";
+import { canOnServer } from "@shared/access/can";
 import { Audit, auditNote } from "@/modules/audit-log/audit.decorator";
 import { CheckServerAccess } from "@/modules/auth/decorators/check-server-access.decorator";
 import { CurrentUser } from "@/modules/auth/decorators/current-user.decorator";
@@ -41,11 +42,8 @@ import {
   ScheduledTaskRunEntity,
   ScheduledTaskRunsPageDto,
 } from "./dto/scheduled-task-response.dto";
-import {
-  CreateScheduledTaskDto,
-  PreviewCronDto,
-  UpdateScheduledTaskDto,
-} from "./dto/scheduled-task.dto";
+import { PreviewCronDto, SaveScheduledTaskDto } from "./dto/scheduled-task.dto";
+import { redactTask } from "./redact";
 import { ScheduledTasksService } from "./scheduled-tasks.service";
 import { scheduledAudit, taskChanges, taskNote } from "./scheduled-tasks.audit";
 
@@ -65,8 +63,13 @@ export class ScheduledTasksController {
     description: "Scheduled tasks for the server",
   })
   @ApiErrorResponses()
-  list(@Param("serverId") serverId: string): ScheduledTaskEntity[] {
-    return this.service.findByServerId(serverId);
+  list(
+    @Param("serverId") serverId: string,
+    @CurrentUser() user: IUser,
+  ): ScheduledTaskEntity[] {
+    return this.service
+      .findByServerId(serverId)
+      .map((task) => this.forViewer(task, user));
   }
 
   @Get("servers/:serverId/scheduled-tasks/runs")
@@ -106,12 +109,11 @@ export class ScheduledTasksController {
   @Audit(scheduledAudit(AuditAction.SCHEDULED_TASK_CREATE))
   create(
     @Param("serverId") serverId: string,
-    @Body() dto: CreateScheduledTaskDto,
+    @Body() dto: SaveScheduledTaskDto,
     @CurrentUser() user: IUser,
     @Req() req: Request,
   ): ScheduledTaskEntity {
-    // serverId from URL takes precedence to avoid mismatched body
-    const task = this.service.create({ ...dto, serverId }, user);
+    const task = this.service.create(serverId, dto, user);
     auditNote(req, taskNote(task));
     return task;
   }
@@ -125,7 +127,7 @@ export class ScheduledTasksController {
     @Param("id") id: string,
     @CurrentUser() user: IUser,
   ): ScheduledTaskEntity {
-    return this.accessibleTask(id, user);
+    return this.forViewer(this.accessibleTask(id, user), user);
   }
 
   @Patch("scheduled-tasks/:id")
@@ -139,7 +141,7 @@ export class ScheduledTasksController {
   @Audit(scheduledAudit(AuditAction.SCHEDULED_TASK_UPDATE))
   update(
     @Param("id") id: string,
-    @Body() dto: UpdateScheduledTaskDto,
+    @Body() dto: SaveScheduledTaskDto,
     @CurrentUser() user: IUser,
     @Req() req: Request,
   ): ScheduledTaskEntity {
@@ -237,6 +239,12 @@ export class ScheduledTasksController {
   @ApiErrorResponses()
   previewCron(@Body() dto: PreviewCronDto): CronPreviewResponseDto {
     return this.service.previewCron(dto);
+  }
+
+  private forViewer(task: ScheduledTaskEntity, user: IUser): ScheduledTaskEntity {
+    return canOnServer(user, AccessArea.SCHEDULER, "write", task.serverId)
+      ? task
+      : redactTask(task);
   }
 
   // Tasks of servers you can't see look like they don't exist

@@ -300,6 +300,7 @@ export class ServerInstance implements IInstance {
     if (status === ServerStatus.CRASHED) this.crashLineSeen = true;
     if (status) this.updateStatus(status);
     this.diagnostics.check(line);
+    this.serverEventsService.emitConsoleLine(this.serverId, line);
   }
 
   recordDiagnostic(diagnostic: IServerDiagnostic): void {

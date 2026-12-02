@@ -10,19 +10,20 @@ import { Button } from "@/shared/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { Panel } from "@/shared/ui/panel";
 import { Plate } from "@/shared/ui/plate";
-import { Private } from "@/shared/ui/private";
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { AccessArea } from "@shared/access/areas";
-import { ScheduleMode, ScheduledRunStatus, SchedulerActionType, type IScheduledTask } from "@shared/types/scheduler.types";
+import { ScheduledRunStatus, StepType, TriggerType, type IScheduledTask } from "@shared/types/scheduler.types";
 import { CalendarClock, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import {
   useDeleteScheduledTaskMutation,
   useRunNowMutation,
   useToggleScheduledTaskMutation,
 } from "../api/scheduler.queries";
-import { actionLook, shortDateTime } from "../lib/look";
-import { describeSchedule } from "../lib/schedule";
+import { STEP_LOOK, TRIGGER_LOOK } from "../lib/catalog";
+import { describeStep, describeTriggers } from "../lib/describe";
+import { shortDateTime } from "../lib/look";
+import { countSteps } from "../lib/tree";
 
 interface TasksPanelProps {
   serverId: string;
@@ -31,15 +32,12 @@ interface TasksPanelProps {
   onCreate: () => void;
 }
 
-function actionDetail(task: IScheduledTask, label: string) {
-  const action = task.actionPayload;
-  if (action.type === SchedulerActionType.SERVER_COMMAND) return action.command;
-  if (action.type === SchedulerActionType.BACKUP_CREATE) return action.nameTemplate;
-  if (action.type === SchedulerActionType.HTTP_WEBHOOK) return `${action.method} ${action.url}`;
-  return label;
-}
-
-const monoDetail = new Set([SchedulerActionType.SERVER_COMMAND, SchedulerActionType.HTTP_WEBHOOK]);
+const LAST_RUN_DOT: Record<ScheduledRunStatus, string> = {
+  [ScheduledRunStatus.SUCCESS]: "bg-success",
+  [ScheduledRunStatus.FAILED]: "bg-danger",
+  [ScheduledRunStatus.RUNNING]: "bg-primary",
+  [ScheduledRunStatus.SKIPPED]: "bg-muted-foreground",
+};
 
 export function TasksPanel({ serverId, tasks = [], onEdit, onCreate }: TasksPanelProps) {
   const { t } = useTranslation("modules.scheduler");
@@ -106,7 +104,7 @@ export function TasksPanel({ serverId, tasks = [], onEdit, onCreate }: TasksPane
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>{t("headers.name")}</TableHead>
-            <TableHead className="hidden w-52 @3xl/table:table-cell">{t("headers.schedule")}</TableHead>
+            <TableHead className="hidden w-64 @3xl/table:table-cell">{t("headers.triggers")}</TableHead>
             <TableHead className="hidden w-36 @3xl/table:table-cell">{t("headers.nextRun")}</TableHead>
             <TableHead className="hidden w-36 @4xl/table:table-cell">{t("headers.lastRun")}</TableHead>
             <TableHead className="w-16">{t("headers.enabled")}</TableHead>
@@ -115,34 +113,42 @@ export function TasksPanel({ serverId, tasks = [], onEdit, onCreate }: TasksPane
         </TableHeader>
         <TableBody>
           {tasks.map((task) => {
-            const { icon: Icon, tone } = actionLook[task.action];
-            const label = t(`actions.${task.action}`);
-            const succeeded = task.lastRunStatus === ScheduledRunStatus.SUCCESS;
+            const first = task.steps[0];
+            const look = first ? STEP_LOOK[first.type] : STEP_LOOK[StepType.WAIT];
+            const total = countSteps(task.steps);
+            const summary = first ? describeStep(first, t) : "";
+            const rest = total - 1;
+            const events = task.triggers.filter((trigger) => trigger.type !== TriggerType.SCHEDULE);
             return (
-              <TableRow key={task.id} className={cn("h-[60px] transition-opacity", !task.enabled && "opacity-55 hover:opacity-85")}>
+              <TableRow
+                key={task.id}
+                className={cn("h-[60px] cursor-pointer transition-opacity", !task.enabled && "opacity-55 hover:opacity-85")}
+                onClick={() => onEdit(task)}
+              >
                 <TableCell>
                   <div className="flex min-w-0 items-center gap-3">
-                    <Plate tone={tone} title={label}>
-                      <Icon />
+                    <Plate tone={look.tone} title={first ? t(`stepTypes.${first.type}`) : undefined}>
+                      <look.icon />
                     </Plate>
                     <div className="min-w-0">
                       <b className="block truncate font-semibold">{task.name}</b>
-                      <span className={cn("block truncate text-xs text-muted-foreground", monoDetail.has(task.action) && "font-mono text-[11.5px]")}>
-                        {/* Webhook URLs often carry a token in the path */}
-                        {task.action === SchedulerActionType.HTTP_WEBHOOK ? (
-                          <Private level="secret">{mask.text(actionDetail(task, label))}</Private>
-                        ) : (
-                          mask.text(actionDetail(task, label))
-                        )}
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {first && `${t(`stepTypes.${first.type}`)}: ${mask.text(summary)}`}
+                        {rest > 0 && <span className="ml-1.5 text-muted-foreground/80">{t("tasks.moreSteps", rest)}</span>}
                       </span>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell className="hidden @3xl/table:table-cell">
-                  <span className="block truncate font-medium">{describeSchedule(task.schedulePayload, t)}</span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {events.slice(0, 3).map((trigger) => {
+                      const TriggerIcon = TRIGGER_LOOK[trigger.type].icon;
+                      return <TriggerIcon key={trigger.id} className="size-3.5 shrink-0 text-muted-foreground" />;
+                    })}
+                    <span className="truncate font-medium">{describeTriggers(task, t)}</span>
+                  </span>
                   <span className="block truncate text-[11.5px] text-muted-foreground">
-                    {task.mode === ScheduleMode.CRON && task.cronExpression && <span className="font-mono">{task.cronExpression} · </span>}
-                    {task.mode !== ScheduleMode.ONCE && (task.timezone ?? t("tasks.serverTime"))}
+                    {task.conditions.items.length ? t("tasks.withConditions", task.conditions.items.length) : (task.timezone ?? t("tasks.serverTime"))}
                   </span>
                 </TableCell>
                 <TableCell className="hidden @3xl/table:table-cell">
@@ -152,14 +158,14 @@ export function TasksPanel({ serverId, tasks = [], onEdit, onCreate }: TasksPane
                       <span className="block text-xs text-muted-foreground">{relative(task.nextRunAt)}</span>
                     </>
                   ) : (
-                    <span className="text-muted-foreground">—</span>
+                    <span className="text-muted-foreground">{task.enabled && events.length ? t("tasks.onEvent") : "—"}</span>
                   )}
                 </TableCell>
                 <TableCell className="hidden @4xl/table:table-cell">
                   {task.lastRunAt && task.lastRunStatus ? (
                     <>
                       <span className="flex items-center gap-1.5" title={task.lastRunError ?? undefined}>
-                        <i className={cn("size-2 rounded-full", succeeded ? "bg-success" : "bg-danger")} />
+                        <i className={cn("size-2 rounded-full", LAST_RUN_DOT[task.lastRunStatus])} />
                         {t(`status.${task.lastRunStatus}`)}
                       </span>
                       <span className="block text-xs text-muted-foreground">{relative(task.lastRunAt)}</span>
@@ -168,7 +174,7 @@ export function TasksPanel({ serverId, tasks = [], onEdit, onCreate }: TasksPane
                     <span className="text-muted-foreground">{t("tasks.neverRan")}</span>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell onClick={(e) => e.stopPropagation()}>
                   <Switch
                     checked={task.enabled}
                     disabled={!canWrite || toggleMutation.isPending}
@@ -176,7 +182,7 @@ export function TasksPanel({ serverId, tasks = [], onEdit, onCreate }: TasksPane
                     aria-label={t("tasks.toggle")}
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end gap-0.5">
                     {canWrite && (
                       <>

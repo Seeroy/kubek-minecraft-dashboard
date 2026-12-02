@@ -87,7 +87,10 @@ export class StatsService implements OnModuleInit {
     return {
       assistant: assistant?.enabled ? (assistant.preset ?? null) : null,
       scheduledTasks: countBy(
-        this.column("SELECT action FROM scheduled_tasks WHERE enabled = 1"),
+        this.column(
+          `SELECT json_extract(step.value, '$.type') FROM scheduled_tasks t,
+             json_each(t.steps) step WHERE t.enabled = 1`,
+        ),
       ),
       backups: {
         policies: this.count("SELECT COUNT(*) FROM backup_policies"),

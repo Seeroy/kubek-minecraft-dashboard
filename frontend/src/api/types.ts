@@ -6546,28 +6546,22 @@ export interface components {
             name: string;
             /** @description Whether the task is enabled */
             enabled: boolean;
-            /**
-             * @description Schedule mode
-             * @enum {string}
-             */
-            mode: "simple" | "cron" | "once";
-            /** @description Canonical cron expression (null for ONCE) */
-            cronExpression: string | null;
-            /** @description One-shot run timestamp (ms epoch, null otherwise) */
-            runAt: number | null;
             /** @description IANA timezone */
             timezone: string | null;
-            /** @description Original schedule form payload */
-            schedulePayload: {
+            /** @description When the task runs */
+            triggers: {
+                [key: string]: unknown;
+            }[];
+            /** @description Checks every run has to pass */
+            conditions: {
                 [key: string]: unknown;
             };
-            /**
-             * @description Action performed when the task fires
-             * @enum {string}
-             */
-            action: "server_start" | "server_stop" | "server_restart" | "server_command" | "backup_create" | "http_webhook";
-            /** @description Action payload */
-            actionPayload: {
+            /** @description What the task does */
+            steps: {
+                [key: string]: unknown;
+            }[];
+            /** @description Cooldown and failure alerts */
+            options: {
                 [key: string]: unknown;
             };
             /** @description Owner user id */
@@ -6582,7 +6576,7 @@ export interface components {
              * @description Last run status
              * @enum {string|null}
              */
-            lastRunStatus: "running" | "success" | "failed" | null;
+            lastRunStatus: "running" | "success" | "failed" | "skipped" | null;
             /** @description Last run error message */
             lastRunError: string | null;
             /** @description Computed next run timestamp (ms epoch) */
@@ -6605,16 +6599,20 @@ export interface components {
              * @description Run status
              * @enum {string}
              */
-            status: "running" | "success" | "failed";
+            status: "running" | "success" | "failed" | "skipped";
             /**
              * @description What triggered the run
              * @enum {string}
              */
-            triggeredBy: "cron" | "manual" | "once";
+            triggeredBy: "cron" | "manual" | "once" | "event" | "task";
             /** @description Run output */
             output: string | null;
             /** @description Run error message */
             error: string | null;
+            /** @description Why it ran and what every step did */
+            log: {
+                [key: string]: unknown;
+            } | null;
         };
         ScheduledTaskRunsPageDto: {
             /** @description Runs for the page */
@@ -6622,177 +6620,38 @@ export interface components {
             /** @description Total runs matching the filter */
             total: number;
         };
-        ServerLifecycleActionDto: {
-            /**
-             * @description Start/stop/restart the server (enum property replaced by openapi-typescript)
-             * @enum {string}
-             */
-            type: "server_start" | "server_stop" | "server_restart";
-            /** @description Stop and restart: warn players this many seconds before */
-            countdownSec?: number;
-            /** @description Countdown text, {s} and {time} are replaced */
-            countdownMessage?: string;
-            /** @description Stop and restart: skip the run while players are online */
-            skipIfPlayersOnline?: boolean;
-        };
-        CommandActionDto: {
-            /**
-             * @description Send a console command (enum property replaced by openapi-typescript)
-             * @enum {string}
-             */
-            type: "server_command";
-            /**
-             * @description Console command
-             * @example say hello
-             */
-            command: string;
-        };
-        BackupActionDto: {
-            /**
-             * @description Create a backup (enum property replaced by openapi-typescript)
-             * @enum {string}
-             */
-            type: "backup_create";
-            /**
-             * @description Backup name template
-             * @example auto-{date}
-             */
-            nameTemplate: string;
-            /** @description Backup description */
-            description?: string;
-        };
-        WebhookActionDto: {
-            /**
-             * @description Call an HTTP webhook (enum property replaced by openapi-typescript)
-             * @enum {string}
-             */
-            type: "http_webhook";
-            /**
-             * @description Webhook URL
-             * @example https://example.com/hook
-             */
-            url: string;
-            /**
-             * @description HTTP method
-             * @enum {string}
-             */
-            method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-            /** @description Webhook headers */
-            headers?: {
-                [key: string]: string;
-            };
-            /** @description Webhook body */
-            body?: string;
-        };
-        SimpleSchedulePayloadDto: {
-            /**
-             * @description Simple schedule kind
-             * @enum {string}
-             */
-            kind: "interval" | "daily" | "weekly";
-            /**
-             * @description Interval length (with intervalUnit)
-             * @example 30
-             */
-            intervalValue?: number;
-            /**
-             * @description Interval unit
-             * @enum {string}
-             */
-            intervalUnit?: "minutes" | "hours";
-            /**
-             * @description Time of day in HH:mm
-             * @example 03:30
-             */
-            time?: string;
-            /**
-             * @description Weekdays (0=Sunday)
-             * @example [
-             *       1,
-             *       3,
-             *       5
-             *     ]
-             */
-            weekdays?: number[];
-        };
-        CronSchedulePayloadDto: {
-            /**
-             * @description Cron expression
-             * @example 0 3 * * *
-             */
-            expression: string;
-        };
-        OnceSchedulePayloadDto: {
-            /**
-             * @description One-shot ISO datetime
-             * @example 2026-06-04T03:30:00.000Z
-             */
-            isoDateTime: string;
-        };
-        CreateScheduledTaskDto: {
+        SaveScheduledTaskDto: {
             /**
              * @description Display name
-             * @example Nightly backup
+             * @example Nightly restart
              */
             name: string;
-            /**
-             * @description Target server id
-             * @example srv_001
-             */
-            serverId: string;
             /**
              * @description Whether the task is enabled
              * @example true
              */
             enabled: boolean;
             /**
-             * @description Schedule mode
-             * @enum {string}
-             */
-            mode: "simple" | "cron" | "once";
-            /** @description Payload for SIMPLE mode */
-            simple?: components["schemas"]["SimpleSchedulePayloadDto"];
-            /** @description Payload for CRON mode */
-            cron?: components["schemas"]["CronSchedulePayloadDto"];
-            /** @description Payload for ONCE mode */
-            once?: components["schemas"]["OnceSchedulePayloadDto"];
-            /**
-             * @description IANA timezone
+             * @description IANA timezone for schedules and time windows
              * @example Europe/Moscow
              */
-            timezone?: string;
-            /** @description Action performed when the task fires */
-            action: components["schemas"]["ServerLifecycleActionDto"] | components["schemas"]["CommandActionDto"] | components["schemas"]["BackupActionDto"] | components["schemas"]["WebhookActionDto"];
-        };
-        UpdateScheduledTaskDto: {
-            /**
-             * @description Display name
-             * @example Nightly backup
-             */
-            name?: string;
-            /**
-             * @description Whether the task is enabled
-             * @example true
-             */
-            enabled?: boolean;
-            /**
-             * @description Schedule mode
-             * @enum {string}
-             */
-            mode?: "simple" | "cron" | "once";
-            /** @description Payload for SIMPLE mode */
-            simple?: components["schemas"]["SimpleSchedulePayloadDto"];
-            /** @description Payload for CRON mode */
-            cron?: components["schemas"]["CronSchedulePayloadDto"];
-            /** @description Payload for ONCE mode */
-            once?: components["schemas"]["OnceSchedulePayloadDto"];
-            /**
-             * @description IANA timezone
-             * @example Europe/Moscow
-             */
-            timezone?: string;
-            /** @description Action performed when the task fires */
-            action?: components["schemas"]["ServerLifecycleActionDto"] | components["schemas"]["CommandActionDto"] | components["schemas"]["BackupActionDto"] | components["schemas"]["WebhookActionDto"];
+            timezone?: string | null;
+            /** @description When the task runs, see SchedulerTrigger in shared types */
+            triggers: {
+                [key: string]: unknown;
+            }[];
+            /** @description Checks every run has to pass, see ConditionSet */
+            conditions?: {
+                [key: string]: unknown;
+            };
+            /** @description What the task does, see SchedulerStep */
+            steps: {
+                [key: string]: unknown;
+            }[];
+            /** @description Cooldown and failure alerts */
+            options?: {
+                [key: string]: unknown;
+            };
         };
         PreviewCronDto: {
             /**
@@ -16547,7 +16406,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateScheduledTaskDto"];
+                "application/json": components["schemas"]["SaveScheduledTaskDto"];
             };
         };
         responses: {
@@ -16606,7 +16465,7 @@ export interface operations {
         parameters: {
             query: {
                 taskId: string;
-                status: "running" | "success" | "failed";
+                status: "running" | "success" | "failed" | "skipped";
                 limit: string;
                 offset: string;
             };
@@ -16802,7 +16661,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateScheduledTaskDto"];
+                "application/json": components["schemas"]["SaveScheduledTaskDto"];
             };
         };
         responses: {

@@ -1,42 +1,51 @@
 import { ForbiddenException } from "@nestjs/common";
 import { AccessArea, type AccessLevel } from "@shared/access/areas";
 import { canOnServer } from "@shared/access/can";
-import { SchedulerActionType } from "@shared/types/scheduler.types";
+import { type SchedulerStep, StepType } from "@shared/types/scheduler.types";
 import type { IUser } from "@shared/types/user.types";
+import { walkSteps } from "./task-schema";
 
-// A task acts for its owner, so it needs what the same action needs by hand
-const ACTION_ACCESS: Record<
-  SchedulerActionType,
-  [AccessArea, AccessLevel] | null
-> = {
-  [SchedulerActionType.SERVER_START]: [AccessArea.POWER, "write"],
-  [SchedulerActionType.SERVER_STOP]: [AccessArea.POWER, "write"],
-  [SchedulerActionType.SERVER_RESTART]: [AccessArea.POWER, "write"],
-  [SchedulerActionType.SERVER_COMMAND]: [AccessArea.CONSOLE, "write"],
-  [SchedulerActionType.BACKUP_CREATE]: [AccessArea.BACKUPS, "write"],
-  [SchedulerActionType.HTTP_WEBHOOK]: null,
+// A task acts for its owner, so a step needs what the same action needs by hand
+const STEP_ACCESS: Record<StepType, [AccessArea, AccessLevel] | null> = {
+  [StepType.POWER]: [AccessArea.POWER, "write"],
+  [StepType.COMMAND]: [AccessArea.CONSOLE, "write"],
+  [StepType.MESSAGE]: [AccessArea.CONSOLE, "write"],
+  [StepType.COUNTDOWN]: [AccessArea.CONSOLE, "write"],
+  [StepType.PLAYER]: [AccessArea.CONSOLE, "write"],
+  [StepType.BACKUP]: [AccessArea.BACKUPS, "write"],
+  [StepType.WAIT]: null,
+  [StepType.WAIT_STATUS]: null,
+  [StepType.CONDITION]: null,
+  [StepType.RUN_TASK]: null,
+  [StepType.EXIT]: null,
+  [StepType.NOTIFY]: null,
+  [StepType.TELEGRAM]: null,
+  [StepType.DISCORD]: null,
+  [StepType.WEBHOOK]: null,
 };
 
-export function canRunAction(
+export function canRunStep(
   user: IUser | null | undefined,
-  type: SchedulerActionType,
+  type: StepType,
   serverId: string,
 ): boolean {
-  const needed = ACTION_ACCESS[type];
+  const needed = STEP_ACCESS[type];
   return (
     canOnServer(user, AccessArea.SCHEDULER, "write", serverId) &&
     (!needed || canOnServer(user, needed[0], needed[1], serverId))
   );
 }
 
-export function assertCanRunAction(
+export function assertCanRunSteps(
   user: IUser,
-  type: SchedulerActionType,
+  steps: SchedulerStep[],
   serverId: string,
 ): void {
-  if (!canRunAction(user, type, serverId)) {
-    throw new ForbiddenException(
-      "You can't schedule an action you can't run yourself",
-    );
+  for (const { step } of walkSteps(steps)) {
+    if (!canRunStep(user, step.type, serverId)) {
+      throw new ForbiddenException(
+        "You can't schedule an action you can't run yourself",
+      );
+    }
   }
 }

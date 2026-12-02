@@ -1,13 +1,14 @@
 import { ApiProperty } from "@nestjs/swagger";
 import {
-  ScheduledRunStatus,
-  ScheduledRunTrigger,
-  ScheduleMode,
-  SchedulerActionType,
-  type SchedulePayload,
-  type SchedulerActionPayload,
+  type ConditionSet,
+  type IRunLog,
   type IScheduledTask,
   type IScheduledTaskRun,
+  ScheduledRunStatus,
+  ScheduledRunTrigger,
+  type SchedulerStep,
+  type SchedulerTaskOptions,
+  type SchedulerTrigger,
 } from "@shared/types/scheduler.types";
 
 /** A scheduled task as returned to the panel (with computed nextRunAt) */
@@ -24,43 +25,36 @@ export class ScheduledTaskEntity implements IScheduledTask {
   @ApiProperty({ description: "Whether the task is enabled" })
   enabled: boolean;
 
-  @ApiProperty({ enum: ScheduleMode, description: "Schedule mode" })
-  mode: ScheduleMode;
-
-  @ApiProperty({
-    nullable: true,
-    description: "Canonical cron expression (null for ONCE)",
-  })
-  cronExpression: string | null;
-
-  @ApiProperty({
-    nullable: true,
-    description: "One-shot run timestamp (ms epoch, null otherwise)",
-  })
-  runAt: number | null;
-
   @ApiProperty({ nullable: true, description: "IANA timezone" })
   timezone: string | null;
 
   @ApiProperty({
-    type: "object",
-    additionalProperties: true,
-    description: "Original schedule form payload",
+    type: "array",
+    items: { type: "object", additionalProperties: true },
+    description: "When the task runs",
   })
-  schedulePayload: SchedulePayload;
-
-  @ApiProperty({
-    enum: SchedulerActionType,
-    description: "Action performed when the task fires",
-  })
-  action: SchedulerActionType;
+  triggers: SchedulerTrigger[];
 
   @ApiProperty({
     type: "object",
     additionalProperties: true,
-    description: "Action payload",
+    description: "Checks every run has to pass",
   })
-  actionPayload: SchedulerActionPayload;
+  conditions: ConditionSet;
+
+  @ApiProperty({
+    type: "array",
+    items: { type: "object", additionalProperties: true },
+    description: "What the task does",
+  })
+  steps: SchedulerStep[];
+
+  @ApiProperty({
+    type: "object",
+    additionalProperties: true,
+    description: "Cooldown and failure alerts",
+  })
+  options: SchedulerTaskOptions;
 
   @ApiProperty({ description: "Owner user id" })
   ownerId: string;
@@ -79,7 +73,7 @@ export class ScheduledTaskEntity implements IScheduledTask {
     nullable: true,
     description: "Last run status",
   })
-  lastRunStatus: ScheduledRunStatus.SUCCESS | ScheduledRunStatus.FAILED | null;
+  lastRunStatus: ScheduledRunStatus | null;
 
   @ApiProperty({ nullable: true, description: "Last run error message" })
   lastRunError: string | null;
@@ -126,6 +120,14 @@ export class ScheduledTaskRunEntity implements IScheduledTaskRun {
 
   @ApiProperty({ nullable: true, description: "Run error message" })
   error: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: "object",
+    additionalProperties: true,
+    description: "Why it ran and what every step did",
+  })
+  log: IRunLog | null;
 }
 
 /** Paginated list of scheduled task runs */

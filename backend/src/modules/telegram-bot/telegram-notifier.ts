@@ -96,6 +96,18 @@ const RENDERERS: { [K in NotificationKind]?: Renderer<K> } = {
       version: escapeHtml(p.version),
       current: escapeHtml(p.currentVersion),
     }),
+  "scheduler.message": (lang, p) =>
+    t(lang, "notify.schedulerMessage", {
+      name: escapeHtml(p.serverName),
+      task: escapeHtml(p.taskName),
+      text: escapeHtml(p.text),
+    }),
+  "scheduler.failed": (lang, p) =>
+    t(lang, "notify.schedulerFailed", {
+      name: escapeHtml(p.serverName),
+      task: escapeHtml(p.taskName),
+      error: escapeHtml(p.error),
+    }),
   "content.updates_available": (lang, p) => {
     const rest = p.count - p.names.length;
     const names = p.names.map(escapeHtml).join(", ");

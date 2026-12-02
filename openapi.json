@@ -13115,7 +13115,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateScheduledTaskDto"
+                "$ref": "#/components/schemas/SaveScheduledTaskDto"
               }
             }
           }
@@ -13226,7 +13226,8 @@
               "enum": [
                 "running",
                 "success",
-                "failed"
+                "failed",
+                "skipped"
               ]
             }
           },
@@ -13430,7 +13431,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateScheduledTaskDto"
+                "$ref": "#/components/schemas/SaveScheduledTaskDto"
               }
             }
           }
@@ -27439,51 +27440,36 @@
             "type": "boolean",
             "description": "Whether the task is enabled"
           },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "simple",
-              "cron",
-              "once"
-            ],
-            "description": "Schedule mode"
-          },
-          "cronExpression": {
-            "type": "string",
-            "nullable": true,
-            "description": "Canonical cron expression (null for ONCE)"
-          },
-          "runAt": {
-            "type": "number",
-            "nullable": true,
-            "description": "One-shot run timestamp (ms epoch, null otherwise)"
-          },
           "timezone": {
             "type": "string",
             "nullable": true,
             "description": "IANA timezone"
           },
-          "schedulePayload": {
+          "triggers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "When the task runs"
+          },
+          "conditions": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Original schedule form payload"
+            "description": "Checks every run has to pass"
           },
-          "action": {
-            "type": "string",
-            "enum": [
-              "server_start",
-              "server_stop",
-              "server_restart",
-              "server_command",
-              "backup_create",
-              "http_webhook"
-            ],
-            "description": "Action performed when the task fires"
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "What the task does"
           },
-          "actionPayload": {
+          "options": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Action payload"
+            "description": "Cooldown and failure alerts"
           },
           "ownerId": {
             "type": "string",
@@ -27507,7 +27493,8 @@
             "enum": [
               "running",
               "success",
-              "failed"
+              "failed",
+              "skipped"
             ],
             "nullable": true,
             "description": "Last run status"
@@ -27528,13 +27515,11 @@
           "serverId",
           "name",
           "enabled",
-          "mode",
-          "cronExpression",
-          "runAt",
           "timezone",
-          "schedulePayload",
-          "action",
-          "actionPayload",
+          "triggers",
+          "conditions",
+          "steps",
+          "options",
           "ownerId",
           "createdAt",
           "updatedAt",
@@ -27577,7 +27562,8 @@
             "enum": [
               "running",
               "success",
-              "failed"
+              "failed",
+              "skipped"
             ],
             "description": "Run status"
           },
@@ -27586,7 +27572,9 @@
             "enum": [
               "cron",
               "manual",
-              "once"
+              "once",
+              "event",
+              "task"
             ],
             "description": "What triggered the run"
           },
@@ -27599,6 +27587,12 @@
             "type": "string",
             "nullable": true,
             "description": "Run error message"
+          },
+          "log": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "Why it ran and what every step did"
           }
         },
         "required": [
@@ -27611,7 +27605,8 @@
           "status",
           "triggeredBy",
           "output",
-          "error"
+          "error",
+          "log"
         ]
       },
       "ScheduledTaskRunsPageDto": {
@@ -27634,374 +27629,58 @@
           "total"
         ]
       },
-      "ServerLifecycleActionDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "server_start",
-              "server_stop",
-              "server_restart"
-            ],
-            "description": "Start/stop/restart the server"
-          },
-          "countdownSec": {
-            "type": "number",
-            "description": "Stop and restart: warn players this many seconds before",
-            "minimum": 0,
-            "maximum": 600
-          },
-          "countdownMessage": {
-            "type": "string",
-            "description": "Countdown text, {s} and {time} are replaced",
-            "maxLength": 256
-          },
-          "skipIfPlayersOnline": {
-            "type": "boolean",
-            "description": "Stop and restart: skip the run while players are online"
-          }
-        },
-        "required": [
-          "type"
-        ]
-      },
-      "CommandActionDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "server_command"
-            ],
-            "description": "Send a console command"
-          },
-          "command": {
-            "type": "string",
-            "description": "Console command",
-            "example": "say hello"
-          }
-        },
-        "required": [
-          "type",
-          "command"
-        ]
-      },
-      "BackupActionDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "backup_create"
-            ],
-            "description": "Create a backup"
-          },
-          "nameTemplate": {
-            "type": "string",
-            "description": "Backup name template",
-            "example": "auto-{date}"
-          },
-          "description": {
-            "type": "string",
-            "description": "Backup description"
-          }
-        },
-        "required": [
-          "type",
-          "nameTemplate"
-        ]
-      },
-      "WebhookActionDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "http_webhook"
-            ],
-            "description": "Call an HTTP webhook"
-          },
-          "url": {
-            "type": "string",
-            "description": "Webhook URL",
-            "example": "https://example.com/hook"
-          },
-          "method": {
-            "type": "string",
-            "description": "HTTP method",
-            "enum": [
-              "GET",
-              "POST",
-              "PUT",
-              "PATCH",
-              "DELETE"
-            ]
-          },
-          "headers": {
-            "type": "object",
-            "description": "Webhook headers",
-            "additionalProperties": {
-              "type": "string"
-            }
-          },
-          "body": {
-            "type": "string",
-            "description": "Webhook body"
-          }
-        },
-        "required": [
-          "type",
-          "url",
-          "method"
-        ]
-      },
-      "SimpleSchedulePayloadDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "interval",
-              "daily",
-              "weekly"
-            ],
-            "description": "Simple schedule kind"
-          },
-          "intervalValue": {
-            "type": "number",
-            "description": "Interval length (with intervalUnit)",
-            "example": 30
-          },
-          "intervalUnit": {
-            "type": "string",
-            "enum": [
-              "minutes",
-              "hours"
-            ],
-            "description": "Interval unit"
-          },
-          "time": {
-            "type": "string",
-            "description": "Time of day in HH:mm",
-            "example": "03:30"
-          },
-          "weekdays": {
-            "description": "Weekdays (0=Sunday)",
-            "example": [
-              1,
-              3,
-              5
-            ],
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "CronSchedulePayloadDto": {
-        "type": "object",
-        "properties": {
-          "expression": {
-            "type": "string",
-            "description": "Cron expression",
-            "example": "0 3 * * *"
-          }
-        },
-        "required": [
-          "expression"
-        ]
-      },
-      "OnceSchedulePayloadDto": {
-        "type": "object",
-        "properties": {
-          "isoDateTime": {
-            "type": "string",
-            "description": "One-shot ISO datetime",
-            "example": "2026-06-04T03:30:00.000Z"
-          }
-        },
-        "required": [
-          "isoDateTime"
-        ]
-      },
-      "CreateScheduledTaskDto": {
+      "SaveScheduledTaskDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
             "description": "Display name",
-            "example": "Nightly backup"
-          },
-          "serverId": {
-            "type": "string",
-            "description": "Target server id",
-            "example": "srv_001"
+            "example": "Nightly restart"
           },
           "enabled": {
             "type": "boolean",
             "description": "Whether the task is enabled",
             "example": true
           },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "simple",
-              "cron",
-              "once"
-            ],
-            "description": "Schedule mode"
-          },
-          "simple": {
-            "description": "Payload for SIMPLE mode",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SimpleSchedulePayloadDto"
-              }
-            ]
-          },
-          "cron": {
-            "description": "Payload for CRON mode",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CronSchedulePayloadDto"
-              }
-            ]
-          },
-          "once": {
-            "description": "Payload for ONCE mode",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/OnceSchedulePayloadDto"
-              }
-            ]
-          },
           "timezone": {
             "type": "string",
-            "description": "IANA timezone",
-            "example": "Europe/Moscow"
+            "description": "IANA timezone for schedules and time windows",
+            "example": "Europe/Moscow",
+            "nullable": true
           },
-          "action": {
-            "description": "Action performed when the task fires",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ServerLifecycleActionDto"
-              },
-              {
-                "$ref": "#/components/schemas/CommandActionDto"
-              },
-              {
-                "$ref": "#/components/schemas/BackupActionDto"
-              },
-              {
-                "$ref": "#/components/schemas/WebhookActionDto"
-              }
-            ],
-            "discriminator": {
-              "propertyName": "type",
-              "mapping": {
-                "server_start": "#/components/schemas/ServerLifecycleActionDto",
-                "server_stop": "#/components/schemas/ServerLifecycleActionDto",
-                "server_restart": "#/components/schemas/ServerLifecycleActionDto",
-                "server_command": "#/components/schemas/CommandActionDto",
-                "backup_create": "#/components/schemas/BackupActionDto",
-                "http_webhook": "#/components/schemas/WebhookActionDto"
-              }
+          "triggers": {
+            "type": "array",
+            "description": "When the task runs, see SchedulerTrigger in shared types",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
             }
+          },
+          "conditions": {
+            "type": "object",
+            "description": "Checks every run has to pass, see ConditionSet",
+            "additionalProperties": true
+          },
+          "steps": {
+            "type": "array",
+            "description": "What the task does, see SchedulerStep",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "options": {
+            "type": "object",
+            "description": "Cooldown and failure alerts",
+            "additionalProperties": true
           }
         },
         "required": [
           "name",
-          "serverId",
           "enabled",
-          "mode",
-          "action"
+          "triggers",
+          "steps"
         ]
-      },
-      "UpdateScheduledTaskDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Display name",
-            "example": "Nightly backup"
-          },
-          "enabled": {
-            "type": "boolean",
-            "description": "Whether the task is enabled",
-            "example": true
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "simple",
-              "cron",
-              "once"
-            ],
-            "description": "Schedule mode"
-          },
-          "simple": {
-            "description": "Payload for SIMPLE mode",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SimpleSchedulePayloadDto"
-              }
-            ]
-          },
-          "cron": {
-            "description": "Payload for CRON mode",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CronSchedulePayloadDto"
-              }
-            ]
-          },
-          "once": {
-            "description": "Payload for ONCE mode",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/OnceSchedulePayloadDto"
-              }
-            ]
-          },
-          "timezone": {
-            "type": "string",
-            "description": "IANA timezone",
-            "example": "Europe/Moscow"
-          },
-          "action": {
-            "description": "Action performed when the task fires",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ServerLifecycleActionDto"
-              },
-              {
-                "$ref": "#/components/schemas/CommandActionDto"
-              },
-              {
-                "$ref": "#/components/schemas/BackupActionDto"
-              },
-              {
-                "$ref": "#/components/schemas/WebhookActionDto"
-              }
-            ],
-            "discriminator": {
-              "propertyName": "type",
-              "mapping": {
-                "server_start": "#/components/schemas/ServerLifecycleActionDto",
-                "server_stop": "#/components/schemas/ServerLifecycleActionDto",
-                "server_restart": "#/components/schemas/ServerLifecycleActionDto",
-                "server_command": "#/components/schemas/CommandActionDto",
-                "backup_create": "#/components/schemas/BackupActionDto",
-                "http_webhook": "#/components/schemas/WebhookActionDto"
-              }
-            }
-          }
-        }
       },
       "PreviewCronDto": {
         "type": "object",

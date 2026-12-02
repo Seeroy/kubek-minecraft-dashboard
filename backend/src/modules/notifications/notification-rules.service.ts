@@ -7,6 +7,8 @@ import type { TaskNotificationParams } from "@shared/types/notification.types";
 import { ServerStatus } from "@shared/types/server/server.types";
 import { type ITask, TaskStatus, TaskType } from "@shared/types/task.types";
 import { AccessArea } from "@shared/access/areas";
+import { canOnServer } from "@shared/access/can";
+import { NotificationChannel } from "@shared/types/notification.types";
 import { NotificationsService } from "./notifications.service";
 
 const ERROR_DEDUP_MS = 60_000;
@@ -56,6 +58,13 @@ export class NotificationRulesService implements OnModuleInit {
     this.events.on("backup.operation", (e) => this.onBackupOperation(e));
     this.events.on("storage.unreachable", (e) => this.onStorageUnreachable(e));
     this.events.on("server.low_tps", (e) => this.onLowTps(e));
+    this.events.on("scheduler.message", (e) => this.onSchedulerMessage(e));
+    this.events.on("scheduler.failed", ({ params, ownerId }) => {
+      this.notifications.notifyVia(
+        { kind: "scheduler.failed", params, audience: { userId: ownerId } },
+        [NotificationChannel.INBOX, NotificationChannel.TELEGRAM],
+      );
+    });
     this.events.on("panel.update_available", (params) =>
       this.notifications.notify({
         kind: "panel.update_available",
@@ -74,6 +83,36 @@ export class NotificationRulesService implements OnModuleInit {
         },
       }),
     );
+  }
+
+  // The task picked the channels, users it names still need to see the server
+  private onSchedulerMessage({
+    params,
+    userIds,
+    channels,
+  }: AppEventMap["scheduler.message"]): void {
+    const via = channels.map((c) =>
+      c === "telegram" ? NotificationChannel.TELEGRAM : NotificationChannel.INBOX,
+    );
+    if (userIds === "server") {
+      this.notifications.notifyVia(
+        {
+          kind: "scheduler.message",
+          params,
+          audience: { serverId: params.serverId, area: AccessArea.SCHEDULER, level: "read" },
+        },
+        via,
+      );
+      return;
+    }
+    for (const userId of new Set(userIds)) {
+      const user = this.accounts.findById(userId);
+      if (!user || !canOnServer(user, AccessArea.SCHEDULER, "read", params.serverId)) continue;
+      this.notifications.notifyVia(
+        { kind: "scheduler.message", params, audience: { userId } },
+        via,
+      );
+    }
   }
 
   // Dedup lives in CompanionAlertsService, one event per bad stretch

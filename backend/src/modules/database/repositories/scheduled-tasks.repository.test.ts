@@ -1,3 +1,4 @@
+import type { Database } from "bun:sqlite";
 import {
   afterEach,
   beforeEach,
@@ -9,12 +10,15 @@ import {
 import { testUser } from "@/testing/user";
 import { memoryDatabase, sqliteProvider } from "@/testing/sqlite";
 import {
-  IntervalUnit,
+  CompareOp,
+  ConditionType,
+  MetricKind,
+  PowerAction,
   ScheduledRunStatus,
   ScheduledRunTrigger,
   ScheduleMode,
-  SchedulerActionType,
-  SimpleScheduleKind,
+  StepType,
+  TriggerType,
 } from "@shared/types/scheduler.types";
 import { ServerStatus } from "@shared/types/server/server.types";
 import {
@@ -30,6 +34,7 @@ let runs: ScheduledTaskRunsRepository;
 let users: UsersRepository;
 let serverId: string;
 let otherServerId: string;
+let db: Database;
 
 const taskInput = (
   name: string,
@@ -38,13 +43,17 @@ const taskInput = (
   serverId,
   name,
   enabled: true,
-  mode: ScheduleMode.CRON,
-  cronExpression: null,
-  runAt: null,
   timezone: null,
-  schedulePayload: { mode: ScheduleMode.CRON, expression: "0 4 * * *" },
-  action: SchedulerActionType.SERVER_RESTART,
-  actionPayload: { type: SchedulerActionType.SERVER_RESTART },
+  triggers: [
+    {
+      id: "tr",
+      type: TriggerType.SCHEDULE,
+      schedule: { mode: ScheduleMode.CRON, expression: "0 4 * * *" },
+    },
+  ],
+  conditions: { match: "all", items: [] },
+  steps: [{ id: "s1", type: StepType.POWER, action: PowerAction.RESTART }],
+  options: {},
   ownerId: "alice",
   ...extra,
 });
@@ -65,11 +74,13 @@ const finishedRun = (
     triggeredBy: ScheduledRunTrigger.CRON,
     output: null,
     error,
+    log: null,
   });
 
 beforeEach(() => {
   setSystemTime(new Date(1_000_000));
-  const provider = sqliteProvider(memoryDatabase());
+  db = memoryDatabase();
+  const provider = sqliteProvider(db);
   tasks = new ScheduledTasksRepository(provider);
   runs = new ScheduledTaskRunsRepository(provider);
   users = new UsersRepository(provider);
@@ -92,15 +103,31 @@ afterEach(() => {
 });
 
 describe("ScheduledTasksRepository", () => {
-  test("a cron task reads back with its payloads and no runs yet", () => {
+  test("a task reads back with its triggers, conditions, steps and options", () => {
     const created = tasks.create(
       taskInput("say hi", {
         timezone: "Europe/Moscow",
-        action: SchedulerActionType.SERVER_COMMAND,
-        actionPayload: {
-          type: SchedulerActionType.SERVER_COMMAND,
-          command: "say hi",
+        triggers: [
+          {
+            id: "tr",
+            type: TriggerType.SCHEDULE,
+            schedule: { mode: ScheduleMode.CRON, expression: "0 4 * * *" },
+          },
+          { id: "tr2", type: TriggerType.CONSOLE, pattern: "Done \\((.+)\\)" },
+        ],
+        conditions: {
+          match: "all",
+          items: [
+            {
+              type: ConditionType.METRIC,
+              metric: MetricKind.PLAYERS_ONLINE,
+              op: CompareOp.EQ,
+              value: 0,
+            },
+          ],
         },
+        steps: [{ id: "s1", type: StepType.COMMAND, command: "say hi" }],
+        options: { cooldownSec: 60, notifyOnFailure: true },
       }),
     );
 
@@ -109,16 +136,28 @@ describe("ScheduledTasksRepository", () => {
       serverId,
       name: "say hi",
       enabled: true,
-      mode: ScheduleMode.CRON,
-      cronExpression: "0 4 * * *",
-      runAt: null,
       timezone: "Europe/Moscow",
-      schedulePayload: { mode: ScheduleMode.CRON, expression: "0 4 * * *" },
-      action: SchedulerActionType.SERVER_COMMAND,
-      actionPayload: {
-        type: SchedulerActionType.SERVER_COMMAND,
-        command: "say hi",
+      triggers: [
+        {
+          id: "tr",
+          type: TriggerType.SCHEDULE,
+          schedule: { mode: ScheduleMode.CRON, expression: "0 4 * * *" },
+        },
+        { id: "tr2", type: TriggerType.CONSOLE, pattern: "Done \\((.+)\\)" },
+      ],
+      conditions: {
+        match: "all",
+        items: [
+          {
+            type: ConditionType.METRIC,
+            metric: MetricKind.PLAYERS_ONLINE,
+            op: CompareOp.EQ,
+            value: 0,
+          },
+        ],
       },
+      steps: [{ id: "s1", type: StepType.COMMAND, command: "say hi" }],
+      options: { cooldownSec: 60, notifyOnFailure: true },
       ownerId: "alice",
       createdAt: 1_000_000,
       updatedAt: 1_000_000,
@@ -128,55 +167,29 @@ describe("ScheduledTasksRepository", () => {
     });
   });
 
-  test("the cron of a simple schedule is derived from the form", () => {
-    const created = tasks.create(
-      taskInput("every 15", {
-        mode: ScheduleMode.SIMPLE,
-        schedulePayload: {
-          mode: ScheduleMode.SIMPLE,
-          kind: SimpleScheduleKind.INTERVAL,
-          intervalValue: 15,
-          intervalUnit: IntervalUnit.MINUTES,
-        },
-      }),
-    );
-    expect(created.cronExpression).toBe("*/15 * * * *");
-    expect(created.schedulePayload).toEqual({
-      mode: ScheduleMode.SIMPLE,
-      kind: SimpleScheduleKind.INTERVAL,
-      intervalValue: 15,
-      intervalUnit: IntervalUnit.MINUTES,
-    });
-  });
-
-  test("a one time task has a run time and no cron", () => {
-    const created = tasks.create(
-      taskInput("once", {
-        mode: ScheduleMode.ONCE,
-        schedulePayload: {
-          mode: ScheduleMode.ONCE,
-          isoDateTime: "2026-01-02T03:04:05.000Z",
-        },
-      }),
-    );
-    expect(created.cronExpression).toBeNull();
-    expect(created.runAt).toBe(Date.parse("2026-01-02T03:04:05.000Z"));
-  });
-
-  test("the mode column wins over a stale mode inside the payload", () => {
+  test("update replaces the steps and triggers it is given", () => {
     const created = tasks.create(taskInput("t"));
     const stored = tasks.update(created.id, {
-      mode: ScheduleMode.ONCE,
-      schedulePayload: {
-        mode: ScheduleMode.ONCE,
-        isoDateTime: "2026-05-01T00:00:00.000Z",
-      },
+      triggers: [],
+      steps: [{ id: "s2", type: StepType.EXIT }],
     });
-    expect(stored?.schedulePayload).toEqual({
-      mode: ScheduleMode.ONCE,
-      isoDateTime: "2026-05-01T00:00:00.000Z",
+    expect(stored?.triggers).toEqual([]);
+    expect(stored?.steps).toEqual([{ id: "s2", type: StepType.EXIT }]);
+    expect(stored?.conditions).toEqual(created.conditions);
+  });
+
+  test("broken JSON columns fall back to empty values", () => {
+    const created = tasks.create(taskInput("t"));
+    db.run(
+      "UPDATE scheduled_tasks SET triggers = 'x', conditions = '{', steps = 'null', options = '' WHERE id = ?",
+      [created.id],
+    );
+    expect(tasks.findById(created.id)).toMatchObject({
+      triggers: [],
+      conditions: { match: "all", items: [] },
+      steps: [],
+      options: {},
     });
-    expect(stored?.cronExpression).toBeNull();
   });
 
   test("the last run is the newest finished one, running runs are ignored", () => {

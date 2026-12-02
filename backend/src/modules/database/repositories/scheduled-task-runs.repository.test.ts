@@ -5,7 +5,9 @@ import {
   ScheduledRunStatus,
   ScheduledRunTrigger,
   ScheduleMode,
-  SchedulerActionType,
+  StepType,
+  PowerAction,
+  TriggerType,
 } from "@shared/types/scheduler.types";
 import { ServerStatus } from "@shared/types/server/server.types";
 import {
@@ -37,13 +39,17 @@ const addTask = (server: string, name: string) =>
     serverId: server,
     name,
     enabled: true,
-    mode: ScheduleMode.CRON,
-    cronExpression: null,
-    runAt: null,
     timezone: null,
-    schedulePayload: { mode: ScheduleMode.CRON, expression: "* * * * *" },
-    action: SchedulerActionType.SERVER_START,
-    actionPayload: { type: SchedulerActionType.SERVER_START },
+    triggers: [
+      {
+        id: "tr",
+        type: TriggerType.SCHEDULE,
+        schedule: { mode: ScheduleMode.CRON, expression: "* * * * *" },
+      },
+    ],
+    conditions: { match: "all", items: [] },
+    steps: [{ id: "s1", type: StepType.POWER, action: PowerAction.START }],
+    options: {},
     ownerId: "alice",
   }).id;
 
@@ -63,6 +69,7 @@ const run = (
     triggeredBy: ScheduledRunTrigger.CRON,
     output: null,
     error: null,
+    log: null,
     ...extra,
   });
 
@@ -87,6 +94,20 @@ describe("ScheduledTaskRunsRepository", () => {
       triggeredBy: ScheduledRunTrigger.MANUAL,
       output: "Done",
       error: "boom",
+      log: {
+        reason: "manual",
+        steps: [
+          {
+            stepId: "s1",
+            type: StepType.POWER,
+            status: "failed",
+            depth: 0,
+            startedAt: 100,
+            durationMs: 50,
+            error: "boom",
+          },
+        ],
+      },
     });
 
     expect(runs.findById(created.id)).toEqual({
@@ -100,7 +121,46 @@ describe("ScheduledTaskRunsRepository", () => {
       triggeredBy: ScheduledRunTrigger.MANUAL,
       output: "Done",
       error: "boom",
+      log: created.log,
     });
+  });
+
+  test("update closes a running run and writes the log", () => {
+    const created = run(taskA, 100, ScheduledRunStatus.RUNNING);
+    runs.update(created.id, {
+      finishedAt: 120,
+      durationMs: 20,
+      status: ScheduledRunStatus.SUCCESS,
+      output: "ok",
+      log: { steps: [] },
+      error: undefined,
+    });
+    expect(runs.findById(created.id)).toMatchObject({
+      finishedAt: 120,
+      durationMs: 20,
+      status: ScheduledRunStatus.SUCCESS,
+      output: "ok",
+      error: null,
+      log: { steps: [] },
+    });
+  });
+
+  test("a run without a log reads back as null", () => {
+    const created = run(taskA, 1);
+    expect(runs.findById(created.id)?.log).toBeNull();
+  });
+
+  test("runs left running by a restart are failed", () => {
+    const stuck = run(taskA, 10, ScheduledRunStatus.RUNNING);
+    const done = run(taskA, 20, ScheduledRunStatus.SUCCESS);
+    expect(runs.failRunning("panel restarted")).toBe(1);
+    expect(runs.findById(stuck.id)).toMatchObject({
+      status: ScheduledRunStatus.FAILED,
+      error: "panel restarted",
+      finishedAt: 10,
+      durationMs: 0,
+    });
+    expect(runs.findById(done.id)?.status).toBe(ScheduledRunStatus.SUCCESS);
   });
 
   test("the server comes from the task, not from the input", () => {

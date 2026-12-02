@@ -3,8 +3,10 @@ import { testUser } from "@/testing/user";
 import { memoryDatabase, sqliteProvider } from "@/testing/sqlite";
 import { type IServer, ServerStatus } from "@shared/types/server/server.types";
 import {
+  PowerAction,
   ScheduleMode,
-  SchedulerActionType,
+  StepType,
+  TriggerType,
 } from "@shared/types/scheduler.types";
 import type { IUser } from "@shared/types/user.types";
 import { ScheduledTasksRepository } from "./scheduled-tasks.repository";
@@ -163,13 +165,17 @@ describe("ServersRepository", () => {
       serverId: created.id,
       name: "restart",
       enabled: true,
-      mode: ScheduleMode.CRON,
-      cronExpression: null,
-      runAt: null,
       timezone: null,
-      schedulePayload: { mode: ScheduleMode.CRON, expression: "0 4 * * *" },
-      action: SchedulerActionType.SERVER_RESTART,
-      actionPayload: { type: SchedulerActionType.SERVER_RESTART },
+      triggers: [
+        {
+          id: "tr",
+          type: TriggerType.SCHEDULE,
+          schedule: { mode: ScheduleMode.CRON, expression: "0 4 * * *" },
+        },
+      ],
+      conditions: { match: "all", items: [] },
+      steps: [{ id: "s1", type: StepType.POWER, action: PowerAction.RESTART }],
+      options: {},
       ownerId: "alice",
     });
 

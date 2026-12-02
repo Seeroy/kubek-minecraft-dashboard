@@ -1,8 +1,8 @@
 import { Scheduler } from "@/modules/scheduler";
-import { SCHEDULER_TABS } from "@/modules/scheduler/lib/tabs";
+import { EDITOR_ROUTES, SCHEDULER_TABS } from "@/modules/scheduler/lib/tabs";
 import { tabStaticParams } from "@/shared/lib/routeTabs";
 
-export const generateStaticParams = () => tabStaticParams(SCHEDULER_TABS);
+export const generateStaticParams = () => tabStaticParams([...SCHEDULER_TABS, ...EDITOR_ROUTES]);
 
 const SchedulerPage = () => {
   return (

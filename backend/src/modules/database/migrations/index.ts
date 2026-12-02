@@ -23,6 +23,7 @@ import { assistantUsage } from "./022-assistant-usage";
 import { assistantAttachments } from "./023-assistant-attachments";
 import { assistantCachedTokens } from "./024-assistant-cached-tokens";
 import { apiKeys } from "./025-api-keys";
+import { schedulerAutomations } from "./026-scheduler-automations";
 import type { Migration } from "./migration.types";
 
 // Only add new steps at the end, never edit released ones
@@ -184,5 +185,11 @@ export const MIGRATIONS: Migration[] = [
     name: "api-keys",
     up: apiKeys,
     touches: ["api_keys", "audit_logs"],
+  },
+  {
+    version: 26,
+    name: "scheduler-automations",
+    up: schedulerAutomations,
+    touches: ["scheduled_tasks", "scheduled_task_runs"],
   },
 ];

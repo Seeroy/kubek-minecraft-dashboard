@@ -1,13 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import {
-  IScheduledTask,
+  type ConditionSet,
+  type IScheduledTask,
   ScheduledRunStatus,
-  ScheduleMode,
-  SchedulePayload,
-  SchedulerActionPayload,
-  SchedulerActionType,
+  type SchedulerStep,
+  type SchedulerTaskOptions,
+  type SchedulerTrigger,
 } from "@shared/types/scheduler.types";
-import { scheduleCron, scheduleRunAt } from "@/core/utils/schedule";
 import { randomUUID } from "crypto";
 import { SqliteProvider } from "../sqlite.provider";
 
@@ -22,21 +21,32 @@ export type ScheduledTaskCreate = Omit<
   | "nextRunAt"
 >;
 
+export type ScheduledTaskUpdate = Partial<
+  Pick<
+    IScheduledTask,
+    "name" | "enabled" | "timezone" | "triggers" | "conditions" | "steps" | "options"
+  >
+>;
+
 // Last run is taken from the runs table, it is not stored on the task
 const SELECT_TASK = `SELECT t.*,
     r.finishedAt AS lastRunAt, r.status AS lastRunStatus, r.error AS lastRunError
   FROM scheduled_tasks t
   LEFT JOIN scheduled_task_runs r ON r.id = (
     SELECT id FROM scheduled_task_runs
-     WHERE taskId = t.id AND status IN ('${ScheduledRunStatus.SUCCESS}', '${ScheduledRunStatus.FAILED}')
+     WHERE taskId = t.id AND status != '${ScheduledRunStatus.RUNNING}'
      ORDER BY startedAt DESC LIMIT 1
   )`;
 
-// mode and type have their own columns, no need to keep them in the payload
-function withoutKey<T extends object>(payload: T, key: string): string {
-  const rest = { ...(payload as Record<string, unknown>) };
-  delete rest[key];
-  return JSON.stringify(rest);
+const EMPTY_CONDITIONS: ConditionSet = { match: "all", items: [] };
+
+function parse<T>(raw: unknown, fallback: T): T {
+  if (typeof raw !== "string") return fallback;
+  try {
+    return (JSON.parse(raw) as T) ?? fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 @Injectable()
@@ -78,8 +88,8 @@ export class ScheduledTasksRepository {
     this.sqlite.connection
       .prepare(
         `INSERT INTO scheduled_tasks
-      (id, serverId, name, enabled, mode, timezone,
-       schedulePayload, action, actionPayload, ownerId, createdAt, updatedAt)
+      (id, serverId, name, enabled, timezone, triggers, conditions, steps,
+       options, ownerId, createdAt, updatedAt)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
@@ -87,11 +97,11 @@ export class ScheduledTasksRepository {
         task.serverId,
         task.name,
         task.enabled ? 1 : 0,
-        task.mode,
         task.timezone,
-        withoutKey(task.schedulePayload, "mode"),
-        task.action,
-        withoutKey(task.actionPayload, "type"),
+        JSON.stringify(task.triggers),
+        JSON.stringify(task.conditions),
+        JSON.stringify(task.steps),
+        JSON.stringify(task.options),
         task.ownerId,
         now,
         now,
@@ -100,35 +110,27 @@ export class ScheduledTasksRepository {
     return this.findById(id)!;
   }
 
-  update(id: string, updates: Partial<IScheduledTask>): IScheduledTask | null {
+  update(id: string, updates: ScheduledTaskUpdate): IScheduledTask | null {
     const existing = this.findById(id);
     if (!existing) return null;
-
-    const updated: IScheduledTask = {
-      ...existing,
-      ...updates,
-      updatedAt: Date.now(),
-    };
+    const next = { ...existing, ...updates };
 
     this.sqlite.connection
       .prepare(
         `UPDATE scheduled_tasks SET
-      serverId = ?, name = ?, enabled = ?, mode = ?,
-      timezone = ?, schedulePayload = ?, action = ?, actionPayload = ?,
-      ownerId = ?, updatedAt = ?
+      name = ?, enabled = ?, timezone = ?, triggers = ?, conditions = ?,
+      steps = ?, options = ?, updatedAt = ?
       WHERE id = ?`,
       )
       .run(
-        updated.serverId,
-        updated.name,
-        updated.enabled ? 1 : 0,
-        updated.mode,
-        updated.timezone,
-        withoutKey(updated.schedulePayload, "mode"),
-        updated.action,
-        withoutKey(updated.actionPayload, "type"),
-        updated.ownerId,
-        updated.updatedAt,
+        next.name,
+        next.enabled ? 1 : 0,
+        next.timezone,
+        JSON.stringify(next.triggers),
+        JSON.stringify(next.conditions),
+        JSON.stringify(next.steps),
+        JSON.stringify(next.options),
+        Date.now(),
         id,
       );
 
@@ -145,27 +147,16 @@ export class ScheduledTasksRepository {
   }
 
   private deserialize(row: any): IScheduledTask {
-    const mode = String(row.mode) as ScheduleMode;
-    const action = String(row.action) as SchedulerActionType;
-    const schedulePayload = {
-      ...JSON.parse(row.schedulePayload),
-      mode,
-    } as SchedulePayload;
     return {
       id: String(row.id),
       serverId: String(row.serverId),
       name: String(row.name),
       enabled: !!row.enabled,
-      mode,
-      cronExpression: scheduleCron(schedulePayload),
-      runAt: scheduleRunAt(schedulePayload),
       timezone: row.timezone ?? null,
-      schedulePayload,
-      action,
-      actionPayload: {
-        ...JSON.parse(row.actionPayload),
-        type: action,
-      } as SchedulerActionPayload,
+      triggers: parse<SchedulerTrigger[]>(row.triggers, []),
+      conditions: parse<ConditionSet>(row.conditions, EMPTY_CONDITIONS),
+      steps: parse<SchedulerStep[]>(row.steps, []),
+      options: parse<SchedulerTaskOptions>(row.options, {}),
       ownerId: String(row.ownerId),
       createdAt: Number(row.createdAt),
       updatedAt: Number(row.updatedAt),
@@ -173,8 +164,7 @@ export class ScheduledTasksRepository {
         row.lastRunAt !== null && row.lastRunAt !== undefined
           ? Number(row.lastRunAt)
           : null,
-      lastRunStatus:
-        (row.lastRunStatus as IScheduledTask["lastRunStatus"]) ?? null,
+      lastRunStatus: (row.lastRunStatus as ScheduledRunStatus) ?? null,
       lastRunError: row.lastRunError ?? null,
     };
   }

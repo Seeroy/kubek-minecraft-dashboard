@@ -4,7 +4,7 @@ import { useTranslation } from "@/shared/hooks/useTranslation";
 import type { Tone } from "@/shared/ui/tone";
 import type { INotification, NotificationParamsMap, NotificationSeverity, TaskNotificationParams } from "@shared/types/notification.types";
 import { TaskType } from "@shared/types/task.types";
-import { ArchiveX, CircleArrowUp, PackageCheck, CircleCheck, CloudOff, Gauge, Info, CircleX, LogIn, type LucideIcon, Power, ServerCrash, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArchiveX, CalendarClock, CalendarX, CircleArrowUp, PackageCheck, CircleCheck, CloudOff, Gauge, Info, CircleX, LogIn, type LucideIcon, Power, ServerCrash, ShieldAlert, TriangleAlert } from "lucide-react";
 import { useCallback } from "react";
 
 export interface NotificationView {
@@ -96,6 +96,20 @@ export function useDescribeNotification() {
           icon: CircleArrowUp,
           href: "/panel-settings/about",
           link: { label: t("kinds.openRelease"), url: p.url },
+        }),
+        "scheduler.message": (p) => ({
+          title: t("kinds.schedulerMessage", p.taskName),
+          description: [p.serverName, p.text].join(": "),
+          icon: CalendarClock,
+          serverId: p.serverId,
+          href: "/scheduler",
+        }),
+        "scheduler.failed": (p) => ({
+          title: t("kinds.schedulerFailed", p.taskName),
+          description: [p.serverName, p.error].join(": "),
+          icon: CalendarX,
+          serverId: p.serverId,
+          href: "/scheduler/runs",
         }),
         "content.updates_available": (p) => {
           const rest = p.count - p.names.length;

@@ -1,18 +1,33 @@
 import { describe, expect, test } from "bun:test";
 import { NotFoundException } from "@nestjs/common";
-import type {
-  IScheduledTask,
-  IScheduledTaskRun,
+import {
+  type IScheduledTask,
+  type IScheduledTaskRun,
+  StepType,
 } from "@shared/types/scheduler.types";
 import { userWith } from "@/testing/user";
 import { AccessArea } from "@shared/access/areas";
 import type { Request } from "express";
 import { fake } from "@/testing/fake";
+import type { SaveScheduledTaskDto } from "./dto/scheduled-task.dto";
 import { ScheduledTasksController } from "./scheduled-tasks.controller";
 import type { ScheduledTasksService } from "./scheduled-tasks.service";
 
 const tasks: Record<string, IScheduledTask> = {
-  own: fake<IScheduledTask>({ id: "own", serverId: "mine", enabled: true }),
+  own: fake<IScheduledTask>({
+    id: "own",
+    serverId: "mine",
+    enabled: true,
+    steps: [
+      {
+        id: "s1",
+        type: StepType.TELEGRAM,
+        botToken: "secret-token",
+        chatId: "1",
+        text: "hi",
+      },
+    ],
+  }),
   other: fake<IScheduledTask>({
     id: "other",
     serverId: "foreign",
@@ -38,6 +53,7 @@ const service = fake<ScheduledTasksService>({
 });
 
 const controller = new ScheduledTasksController(service);
+const dto = fake<SaveScheduledTaskDto>();
 const req = fake<Request>();
 const user = userWith(
   { [AccessArea.SCHEDULER]: "manage" },
@@ -48,7 +64,7 @@ describe("scheduled tasks by id", () => {
   test("tasks of foreign servers look missing", () => {
     calls.length = 0;
     expect(() => controller.get("other", user)).toThrow(NotFoundException);
-    expect(() => controller.update("other", {}, user, req)).toThrow(
+    expect(() => controller.update("other", dto, user, req)).toThrow(
       NotFoundException,
     );
     expect(() => controller.delete("other", user, req)).toThrow(
@@ -67,7 +83,7 @@ describe("scheduled tasks by id", () => {
   test("own tasks keep working", async () => {
     calls.length = 0;
     expect(controller.get("own", user).id).toBe("own");
-    controller.update("own", {}, user, req);
+    controller.update("own", dto, user, req);
     controller.toggle("own", user, req);
     await controller.runNow("own", user, req);
     controller.taskRuns("own", user);
@@ -79,5 +95,24 @@ describe("scheduled tasks by id", () => {
       "runs:own",
       "delete:own",
     ]);
+  });
+});
+
+describe("secrets in steps", () => {
+  const stepOf = (task: IScheduledTask) =>
+    task.steps[0] as Extract<IScheduledTask["steps"][number], { type: StepType.TELEGRAM }>;
+
+  test("editors see the token", () => {
+    expect(stepOf(controller.get("own", user)).botToken).toBe("secret-token");
+  });
+
+  test("read only viewers get it hidden", () => {
+    const viewer = userWith(
+      { [AccessArea.SCHEDULER]: "read" },
+      { serversRestrict: { enabled: true, allowed: ["mine"] } },
+    );
+    expect(stepOf(controller.get("own", viewer)).botToken).not.toBe(
+      "secret-token",
+    );
   });
 });

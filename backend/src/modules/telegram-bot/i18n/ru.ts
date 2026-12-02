@@ -164,6 +164,9 @@ export const ru: typeof en = {
     serverStatus: (p) => `🖥️ <b>${p.name}</b>: ${p.status}`,
     serverError: (p) => `🚨 <b>${p.name}</b>: ошибка <code>${p.error}</code>`,
     lowTps: (p) => `🐢 <b>${p.name}</b> лагает: TPS <code>${p.tps}</code>`,
+    schedulerMessage: (p) => `📌 <b>${p.name}</b> · ${p.task}\n${p.text}`,
+    schedulerFailed: (p) =>
+      `⏰ <b>${p.name}</b>: задача <b>${p.task}</b> не выполнилась\n<code>${p.error}</code>`,
     login: (p) =>
       `🔐 Вход в аккаунт <b>${p.username}</b> с <code>${p.ip}</code>`,
     backupOps: {

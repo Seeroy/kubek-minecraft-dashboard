@@ -1,18 +1,16 @@
-import type { IScheduledTaskRun } from "@shared/types/scheduler.types";
+import type { IScheduledTaskRun, ScheduledTaskInput } from "@shared/types/scheduler.types";
 import type { components } from "../types";
 
 export type {
   IScheduledTask,
   IScheduledTaskRun,
   ScheduledRunStatus,
-  ScheduleMode,
-  SchedulerActionType
+  ScheduledTaskInput,
 } from "@shared/types/scheduler.types";
 
-export type CreateScheduledTaskRequest =
-  components["schemas"]["CreateScheduledTaskDto"];
-export type UpdateScheduledTaskRequest =
-  components["schemas"]["UpdateScheduledTaskDto"];
+// The trees inside a task are typed by the shared model, the OpenAPI schema keeps them open
+export type CreateScheduledTaskRequest = ScheduledTaskInput;
+export type UpdateScheduledTaskRequest = ScheduledTaskInput;
 export type PreviewCronRequest = components["schemas"]["PreviewCronDto"];
 export type PreviewCronResponse =
   components["schemas"]["CronPreviewResponseDto"];

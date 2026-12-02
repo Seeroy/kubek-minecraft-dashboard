@@ -30,6 +30,8 @@ export const inboxTranslations: TranslationDictionary = {
     serverCrashedText: "The instance exited unexpectedly. Check the logs for details",
     serverError: (name: string) => `Problem on "${name}"`,
     serverStatus: (name: string, status: string) => `"${name}" is ${status}`,
+    schedulerMessage: (task: string) => `Task "${task}"`,
+    schedulerFailed: (task: string) => `Task "${task}" failed`,
     lowTps: (name: string) => `"${name}" is lagging`,
     lowTpsText: (tps: string) => `TPS dropped to ${tps} and stays there`,
     login: (username: string) => `New sign-in to ${username}`,

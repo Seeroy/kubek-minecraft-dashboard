@@ -13,7 +13,7 @@ export function TimezoneSelect({ value, onChange }: { value: string; onChange: (
 
   return (
     <Field className="max-w-72">
-      <span className="font-medium">{t("timezone")}</span>
+      <span className="text-[13px] font-medium">{t("timezone")}</span>
       <Select<string> value={value} onValueChange={(next) => next != null && onChange(next)}>
         <SelectTrigger className="w-full" aria-label={t("timezone")}>
           <SelectValue>{(current: string) => current || t("timezoneDefault")}</SelectValue>

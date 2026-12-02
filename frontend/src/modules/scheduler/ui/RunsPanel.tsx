@@ -17,11 +17,12 @@ import { useMemo, useState } from "react";
 import { useTaskRunsByServer } from "../api/scheduler.queries";
 import { SAMPLE_RUNS } from "../data/samples";
 import { RUN_INFO_MODAL_ID } from "../modals";
-import { actionLook, runBadge, shortDateTime } from "../lib/look";
+import { STEP_LOOK } from "../lib/catalog";
+import { runBadge, shortDateTime } from "../lib/look";
 import { formatRunDuration } from "../lib/schedule";
 import { History } from "lucide-react";
 
-const STATUS_FILTERS = ["all", ScheduledRunStatus.SUCCESS, ScheduledRunStatus.FAILED, ScheduledRunStatus.RUNNING] as const;
+const STATUS_FILTERS = ["all", ScheduledRunStatus.SUCCESS, ScheduledRunStatus.FAILED, ScheduledRunStatus.SKIPPED, ScheduledRunStatus.RUNNING] as const;
 const ALL = "all";
 
 type StatusFilter = (typeof STATUS_FILTERS)[number];
@@ -90,7 +91,7 @@ export function RunsPanel({ serverId, tasks }: { serverId: string; tasks: ISched
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-28">{t("runs.headers.time")}</TableHead>
                   <TableHead>{t("runs.headers.task")}</TableHead>
-                  <TableHead className="hidden w-56 @3xl/table:table-cell">{t("runs.headers.action")}</TableHead>
+                  <TableHead className="hidden w-64 @3xl/table:table-cell">{t("runs.headers.reason")}</TableHead>
                   <TableHead className="w-32">{t("runs.headers.status")}</TableHead>
                   <TableHead className="hidden w-28 @2xl/table:table-cell">{t("runs.headers.duration")}</TableHead>
                   <TableHead className="hidden w-32 @3xl/table:table-cell">{t("runs.headers.trigger")}</TableHead>
@@ -99,7 +100,9 @@ export function RunsPanel({ serverId, tasks }: { serverId: string; tasks: ISched
               <TableBody>
                 {items.map((run) => {
                   const task = taskById.get(run.taskId);
-                  const look = task && actionLook[task.action];
+                  const first = task?.steps[0];
+                  const look = first && STEP_LOOK[first.type];
+                  const failedStep = run.log?.steps.find((step) => step.status === "failed");
                   const running = run.status === ScheduledRunStatus.RUNNING;
                   return (
                     <TableRow
@@ -110,12 +113,17 @@ export function RunsPanel({ serverId, tasks }: { serverId: string; tasks: ISched
                       onKeyDown={(event) => event.key === "Enter" && openRun(run)}
                     >
                       <TableCell className="text-muted-foreground tabular-nums">{shortDateTime(run.startedAt)}</TableCell>
-                      <TableCell className="truncate font-medium">{task?.name ?? t("runs.deletedTask")}</TableCell>
+                      <TableCell>
+                        <span className="flex min-w-0 items-center gap-2">
+                          {look && <look.icon className={cn("size-3.5 shrink-0 text-tone", toneClass[look.tone])} />}
+                          <span className="truncate font-medium">{task?.name ?? t("runs.deletedTask")}</span>
+                        </span>
+                      </TableCell>
                       <TableCell className="hidden @3xl/table:table-cell">
-                        {task && look && (
-                          <span className="flex min-w-0 items-center gap-2">
-                            <look.icon className={cn("size-3.5 shrink-0 text-tone", toneClass[look.tone])} />
-                            <span className="truncate">{t(`actions.${task.action}`)}</span>
+                        <span className="block truncate text-[12.5px]">{run.log?.reason ?? t(`trigger.${run.triggeredBy}`)}</span>
+                        {(failedStep || run.log?.unmet?.length) && (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {failedStep ? t("runs.failedAt", t(`stepTypes.${failedStep.type}`)) : run.log?.unmet?.join(", ")}
                           </span>
                         )}
                       </TableCell>

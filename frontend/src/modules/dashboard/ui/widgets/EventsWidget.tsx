@@ -55,7 +55,7 @@ function Scheduled() {
           icon={CalendarClock}
           tone="cyan"
           title={task.name}
-          detail={t(`modules.scheduler.actions.${task.action}`)}
+          detail={task.steps[0] ? t(`modules.scheduler.stepTypes.${task.steps[0].type}`) : undefined}
           time={timeFormat.format(task.nextRunAt!)}
         />
       ))}

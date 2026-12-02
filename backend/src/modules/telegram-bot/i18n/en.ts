@@ -168,6 +168,10 @@ export const en = {
       `🚨 <b>${p.name}</b>: error <code>${p.error}</code>`,
     lowTps: (p: { name: string; tps: string }) =>
       `🐢 <b>${p.name}</b> is lagging: TPS <code>${p.tps}</code>`,
+    schedulerMessage: (p: { name: string; task: string; text: string }) =>
+      `📌 <b>${p.name}</b> · ${p.task}\n${p.text}`,
+    schedulerFailed: (p: { name: string; task: string; error: string }) =>
+      `⏰ <b>${p.name}</b>: task <b>${p.task}</b> failed\n<code>${p.error}</code>`,
     login: (p: { username: string; ip: string }) =>
       `🔐 Signed in to <b>${p.username}</b> from <code>${p.ip}</code>`,
     backupOps: { create: "creation", upload: "upload", restore: "restore" },
