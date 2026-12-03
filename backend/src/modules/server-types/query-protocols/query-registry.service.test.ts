@@ -18,7 +18,7 @@ function registry() {
   return {
     gamedig,
     registry: new QueryRegistry(
-      new MinecraftJavaQuery(),
+      new MinecraftJavaQuery(gamedig),
       new NoneQuery(),
       gamedig,
     ),
