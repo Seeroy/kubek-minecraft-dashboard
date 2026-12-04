@@ -91,6 +91,14 @@ export class UsersRepository implements IUsersRepository {
     })();
   }
 
+  addServerAccess(userId: string, serverId: string): void {
+    this.sqlite.connection
+      .prepare(
+        "INSERT OR IGNORE INTO user_server_access (userId, serverId) VALUES (?, ?)",
+      )
+      .run(userId, serverId);
+  }
+
   delete(id: string): void {
     this.sqlite.connection.prepare("DELETE FROM users WHERE id = ?").run(id);
   }

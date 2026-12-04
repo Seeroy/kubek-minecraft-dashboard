@@ -256,6 +256,11 @@ export const en = {
     tools: {
       list_servers: "List servers",
       get_server: "Server details",
+      list_server_types: "Server types",
+      list_versions: "Version list",
+      create_server: "Create server",
+      get_task: "Task status",
+      update_server_settings: "Server settings",
       get_metrics: "Resource usage",
       power: "Start, stop or restart",
       read_console: "Read console",

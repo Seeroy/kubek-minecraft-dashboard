@@ -1,7 +1,9 @@
 import { CompanionModule } from "@/modules/companion/companion.module";
 import { BackupsModule } from "@/modules/backups/backups.module";
 import { ConfigModule } from "@/modules/config/config.module";
+import { DatabaseModule } from "@/modules/database/database.module";
 import { FilesModule } from "@/modules/files/files.module";
+import { JavaModule } from "@/modules/java/java.module";
 import { MetricsHistoryModule } from "@/modules/metrics-history/metrics-history.module";
 import { ModsModule } from "@/modules/mods/mods.module";
 import { PlayersModule } from "@/modules/players/players.module";
@@ -29,6 +31,7 @@ import { FilesTools } from "./tools/files.tools";
 import { CompanionTools } from "./tools/companion.tools";
 import { PlayersTools } from "./tools/players.tools";
 import { PropertiesTools } from "./tools/properties.tools";
+import { ProvisioningTools } from "./tools/provisioning.tools";
 import { SchedulerTools } from "./tools/scheduler.tools";
 import { ChatTools } from "./tools/chat.tools";
 import { ServersTools } from "./tools/servers.tools";
@@ -41,6 +44,7 @@ import type { ToolGroup } from "./tools/tool.types";
 
 const GROUPS = [
   ServersTools,
+  ProvisioningTools,
   ConsoleTools,
   FilesTools,
   PropertiesTools,
@@ -56,6 +60,8 @@ const GROUPS = [
 @Module({
   imports: [
     ConfigModule,
+    DatabaseModule,
+    JavaModule,
     ServersModule,
     ServerTypesModule,
     FilesModule,

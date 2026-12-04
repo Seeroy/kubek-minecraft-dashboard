@@ -248,6 +248,11 @@ export const ru: typeof en = {
     tools: {
       list_servers: "Список серверов",
       get_server: "Сведения о сервере",
+      list_server_types: "Типы серверов",
+      list_versions: "Список версий",
+      create_server: "Создание сервера",
+      get_task: "Статус задачи",
+      update_server_settings: "Настройки сервера",
       get_metrics: "Нагрузка",
       power: "Запуск, остановка, перезапуск",
       read_console: "Чтение консоли",
