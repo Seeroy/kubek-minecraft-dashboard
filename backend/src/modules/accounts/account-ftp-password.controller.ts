@@ -38,6 +38,7 @@ import {
 import { AccountsService } from "./accounts.service";
 import { FtpPasswordResponseDto } from "./dto/ftp-password.dto";
 import { FtpPasswordService } from "./ftp-password.service";
+import { SshKeyService } from "./ssh-key.service";
 
 // operationIds keep the AccountsController names the generated client uses
 // me/* routes go first so :username doesn't swallow them
@@ -51,6 +52,7 @@ export class AccountFtpPasswordController {
   constructor(
     private readonly accountsService: AccountsService,
     private readonly ftpPasswords: FtpPasswordService,
+    private readonly sshKeys: SshKeyService,
     private readonly events: AppEventsService,
   ) {}
 
@@ -149,6 +151,8 @@ export class AccountFtpPasswordController {
   ): FtpPasswordResponseDto {
     const user = this.ftpTarget(username, actor);
     auditNote(req, { resourceId: user.id });
+    // Or the key would outlive the revoked access
+    this.sshKeys.remove(user.id);
     return this.issueFtpPassword(user.id);
   }
 
@@ -176,6 +180,8 @@ export class AccountFtpPasswordController {
   ): void {
     const user = this.ftpTarget(username, actor);
     auditNote(req, { resourceId: user.id });
+    // Or the key would outlive the revoked access
+    this.sshKeys.remove(user.id);
     this.removeFtpPassword(user.id);
   }
 

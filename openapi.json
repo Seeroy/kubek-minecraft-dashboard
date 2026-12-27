@@ -886,6 +886,152 @@
         "x-session-only": true
       }
     },
+    "/api/accounts/me/ssh-key": {
+      "get": {
+        "operationId": "AccountSshKeyController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshKeyStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether the current user signs in to SFTP by key",
+        "tags": [
+          "Accounts"
+        ],
+        "x-access": {
+          "area": "files",
+          "level": "read"
+        },
+        "x-session-only": true
+      },
+      "post": {
+        "description": "SFTP stops taking the password and any older key",
+        "operationId": "AccountSshKeyController_issue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshKeyIssuedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Issue a new SSH key pair",
+        "tags": [
+          "Accounts"
+        ],
+        "x-access": {
+          "area": "files",
+          "level": "read"
+        },
+        "x-session-only": true
+      },
+      "delete": {
+        "operationId": "AccountSshKeyController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove the SSH key, SFTP takes the password again",
+        "tags": [
+          "Accounts"
+        ],
+        "x-access": {
+          "area": "files",
+          "level": "read"
+        },
+        "x-session-only": true
+      }
+    },
     "/api/accounts": {
       "get": {
         "operationId": "AccountsController_getAllAccounts",
@@ -21775,6 +21921,39 @@
           }
         }
       },
+      "SshKeyStatusDto": {
+        "type": "object",
+        "properties": {
+          "setAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "When the key was issued (ms), null while the password is used"
+          }
+        },
+        "required": [
+          "setAt"
+        ]
+      },
+      "SshKeyIssuedDto": {
+        "type": "object",
+        "properties": {
+          "privateKey": {
+            "type": "string",
+            "description": "Private key, returned only here"
+          },
+          "publicKey": {
+            "type": "string"
+          },
+          "setAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "privateKey",
+          "publicKey",
+          "setAt"
+        ]
+      },
       "CreateAccountDto": {
         "type": "object",
         "properties": {
@@ -28957,6 +29136,14 @@
           },
           "ftpd": {
             "description": "FTP service configuration",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FtpServiceDto"
+              }
+            ]
+          },
+          "sftpd": {
+            "description": "SFTP service configuration",
             "allOf": [
               {
                 "$ref": "#/components/schemas/FtpServiceDto"

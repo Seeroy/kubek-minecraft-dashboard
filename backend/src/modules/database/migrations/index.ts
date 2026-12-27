@@ -24,6 +24,7 @@ import { assistantAttachments } from "./023-assistant-attachments";
 import { assistantCachedTokens } from "./024-assistant-cached-tokens";
 import { apiKeys } from "./025-api-keys";
 import { serverSleep } from "./027-server-sleep";
+import { sshKeys } from "./028-ssh-keys";
 import { schedulerAutomations } from "./026-scheduler-automations";
 import type { Migration } from "./migration.types";
 
@@ -198,5 +199,11 @@ export const MIGRATIONS: Migration[] = [
     name: "server-sleep",
     up: serverSleep,
     touches: ["server_sleep"],
+  },
+  {
+    version: 28,
+    name: "ssh-keys",
+    up: sshKeys,
+    touches: ["user_ssh_keys"],
   },
 ];

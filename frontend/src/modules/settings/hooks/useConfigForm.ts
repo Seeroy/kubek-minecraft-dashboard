@@ -14,6 +14,7 @@ import { createMainConfigSchema, type MainConfigFormData } from "../validations/
 
 const toFormValues = (config: IMainConfig, skinName: string | null | undefined): MainConfigFormData => ({
   ftpd: { enabled: !!config.ftpd?.enabled, port: config.ftpd?.port ?? 21 },
+  sftpd: { enabled: !!config.sftpd?.enabled, port: config.sftpd?.port ?? 2022 },
   subnetsAccessRestriction: config.subnetsAccessRestriction ?? {
     enabled: false,
     subnets: [],
@@ -78,8 +79,8 @@ export function useConfigForm() {
       });
     // The bot restarts on save, its info and photo are fetched again
     if (configChanges.telegramBot) void queryClient.invalidateQueries({ queryKey: qk.telegram.all });
-    // Turning FTP on creates your password on the backend
-    if (configChanges.ftpd) void queryClient.invalidateQueries({ queryKey: qk.auth.profile() });
+    // Turning FTP or SFTP on creates your password on the backend
+    if (configChanges.ftpd || configChanges.sftpd) void queryClient.invalidateQueries({ queryKey: qk.auth.profile() });
     notify({ type: "success", title: t("saved") });
   });
 

@@ -78,6 +78,7 @@ Run all of your servers from one web UI: create them, tweak their configs, watch
 - Color themes, your own theme editor, and a streamer mode that hides personal data on screen
 - Server types are described by **blueprints**, and a panel **extension system** can bolt on new features, UI, event handlers and even its own permissions. Both install in a couple of clicks from a catalog on GitHub
 - Optional built-in FTP server
+- Optional built-in SFTP server: same accounts and rights as FTP, encrypted
 - Sleep mode: an empty server stops and wakes when someone joins
 - Full English and Russian throughout
 
@@ -211,6 +212,7 @@ After a successful import the old files are renamed to `*.migrated-backup` and m
 | ------------------ | ------- | -------------------------------------------------------------------------------------------------- |
 | `PORT`             | `8000`  | Web panel port (HTTP + WebSocket). Without it the first run takes the first free port from 8000 to 8010, later it can be changed in panel settings |
 | `FTP_PORT`         | `21`    | Built-in FTP server port (when enabled)                                                            |
+| `SFTP_PORT`        | `2022`  | Built-in SFTP server port (when enabled)                                                           |
 | `TZ`               | `UTC`   | Container timezone                                                                                 |
 | `TRUST_PROXY`      | `0`     | Number of reverse proxies in front of Kubek, see [Behind a reverse proxy](#behind-a-reverse-proxy) |
 | `TRUST_CLOUDFLARE` | `0`     | Take the client IP from Cloudflare, see [Behind a reverse proxy](#behind-a-reverse-proxy)          |
@@ -224,6 +226,7 @@ Everything lives in the working directory (`/data` in Docker) — mount it as a 
 | Path             | Contents                        |
 | ---------------- | ------------------------------- |
 | `db.sql`         | Panel database (config, users…) |
+| `sftp_host_key`  | SFTP server identity, clients remember it |
 | `servers/`       | All Minecraft server files      |
 | `backups/`       | Backup archives                 |
 | `binaries/java/` | Auto-downloaded Java runtimes   |

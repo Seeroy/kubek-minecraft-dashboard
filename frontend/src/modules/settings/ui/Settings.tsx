@@ -55,6 +55,7 @@ const TABS: { id: SettingsTabId; icon: LucideIcon; separatorBefore?: boolean; ac
 const FIELD_TAB: Record<string, ConfigTab> = {
   port: "general",
   ftpd: "general",
+  sftpd: "general",
   subnetsAccessRestriction: "security",
   telemetry: "security",
   telegramBot: "telegram",

@@ -119,6 +119,36 @@ export const settingsTranslations: TranslationDictionary = {
       serverStats: "Замер нагрузки серверов",
       serverStatsHint: "CPU и RAM каждого сервера на дашборде и в мониторинге. На слабом ПК можно отключить, также через переменную окружения",
     },
+    sftp: {
+      key: {
+        label: "Вход по SSH-ключу",
+        passwordHint: "Сейчас вход по паролю. С ключом пароль для SFTP отключается",
+        activeHint: (date: string) => `Вход только по ключу, выдан ${date}. Пароль для SFTP отключён`,
+        create: "Выпустить ключ",
+        reissue: "Перевыпустить",
+        remove: "Вернуть пароль",
+        confirmReissue: {
+          title: "Перевыпустить ключ?",
+          description: "Старый ключ перестанет работать сразу",
+        },
+        confirmRemove: {
+          title: "Вернуть вход по паролю?",
+          description: "Ключ перестанет работать сразу",
+        },
+        cancel: "Отмена",
+        downloaded: "Приватный ключ скачан. Панель его не хранит, второй раз получить нельзя",
+        usage: "Перед подключением закройте доступ к файлу для других пользователей",
+        copy: "Копировать команды",
+        failed: "Не удалось изменить SSH-ключ",
+      },
+      title: "SFTP сервис",
+      description: "Доступ к файлам по зашифрованному протоколу",
+      enable: "Включить SFTP сервис",
+      enableHint: "Те же аккаунты, права и пароль, что у FTP, но соединение зашифровано",
+      port: "Порт SFTP",
+      details: "Детали подключения SFTP",
+      hint: "Без SSH-ключа пароль берётся из поля \"Пароль FTP\" выше",
+    },
     ftp: {
       title: "FTP сервис",
       description: "Настройка доступа к файлам по FTP",
@@ -696,6 +726,10 @@ export const settingsTranslations: TranslationDictionary = {
   validation: {
     ftp: {
       portRequired: "Порт требуется при включённом FTP",
+      portRange: "Порт должен быть между 1 и 65535",
+    },
+    sftp: {
+      portRequired: "Порт требуется при включённом SFTP",
       portRange: "Порт должен быть между 1 и 65535",
     },
     subnets: {

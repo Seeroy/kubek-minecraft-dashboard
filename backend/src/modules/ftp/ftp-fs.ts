@@ -55,7 +55,7 @@ function rootStats(): fs.Stats {
 }
 
 /**
- * fs for one ftpd session, the first path segment is the server id
+ * fs for one FTP or SFTP session, the first path segment is the server id
  * Every call checks rights and that the real path stays in the server folder
  */
 export class FtpFs {
@@ -119,8 +119,8 @@ export class FtpFs {
     return full;
   }
 
-  /** Server folders can't be removed or renamed over FTP */
-  private resolveEntry(
+  /** Server folders themselves can't be removed or renamed */
+  resolveEntry(
     virtualPath: string,
     mustExist: boolean,
     level: AccessLevel,

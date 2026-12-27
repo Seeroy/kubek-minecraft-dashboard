@@ -80,3 +80,25 @@ export function useRemoveFtpPasswordMutation() {
     onSuccess: invalidate,
   });
 }
+
+export function useOwnSshKeyQuery() {
+  return useQuery({ queryKey: qk.accounts.sshKey(), queryFn: () => api.accounts.getOwnSshKey(), meta: { silent: true } });
+}
+
+export function useIssueSshKeyMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.accounts.issueOwnSshKey(),
+    meta: { silent: true },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.accounts.sshKey() }),
+  });
+}
+
+export function useRemoveSshKeyMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.accounts.removeOwnSshKey(),
+    meta: { silent: true },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: qk.accounts.sshKey() }),
+  });
+}

@@ -4,6 +4,8 @@ import type { SecretHint } from "../secret.types";
 export interface IPanelSettings {
   eulaAccepted: boolean;
   ftpd: FTPService;
+  /** Same shape as FTP, off when missing */
+  sftpd?: FTPService;
   authorization: boolean;
   subnetsAccessRestriction: SubnetsAccess;
   telegramBot: TelegramBot;

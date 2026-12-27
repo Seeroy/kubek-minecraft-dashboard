@@ -27,6 +27,7 @@ import { ServersRepository } from "./repositories/servers.repository";
 import { TelegramUsersRepository } from "./repositories/telegram-users.repository";
 import { UserSessionsRepository } from "./repositories/user-sessions.repository";
 import { UsersRepository } from "./repositories/users.repository";
+import { SshKeysRepository } from "./repositories/ssh-keys.repository";
 import { SqliteProvider } from "./sqlite.provider";
 
 @Global()
@@ -43,6 +44,7 @@ import { SqliteProvider } from "./sqlite.provider";
     ServerModsRepository,
     ServerModpacksRepository,
     ServerSleepRepository,
+    SshKeysRepository,
     NetworksRepository,
     TelegramUsersRepository,
     OtpCodesRepository,
@@ -74,6 +76,7 @@ import { SqliteProvider } from "./sqlite.provider";
     ServerModsRepository,
     ServerModpacksRepository,
     ServerSleepRepository,
+    SshKeysRepository,
     NetworksRepository,
     TelegramUsersRepository,
     OtpCodesRepository,

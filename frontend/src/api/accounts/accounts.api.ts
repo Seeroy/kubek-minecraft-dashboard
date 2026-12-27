@@ -4,6 +4,8 @@ import type {
   ChangePasswordDto,
   CreateAccountDto,
   FtpPasswordResponse,
+  SshKeyIssued,
+  SshKeyStatus,
   UpdateAccountDto,
 } from "./accounts.model";
 
@@ -35,6 +37,12 @@ export class AccountsApi {
 
   issueOwnFtpPassword = (): Promise<FtpPasswordResponse> =>
     this.authHttp.post<FtpPasswordResponse>("accounts/me/ftp-password");
+
+  getOwnSshKey = (): Promise<SshKeyStatus> => this.authHttp.get<SshKeyStatus>("accounts/me/ssh-key");
+
+  issueOwnSshKey = (): Promise<SshKeyIssued> => this.authHttp.post<SshKeyIssued>("accounts/me/ssh-key");
+
+  removeOwnSshKey = (): Promise<void> => this.authHttp.delete<void>("accounts/me/ssh-key");
 
   resetFtpPassword = (username: string): Promise<FtpPasswordResponse> =>
     this.authHttp.post<FtpPasswordResponse>(`accounts/${username}/ftp-password`);

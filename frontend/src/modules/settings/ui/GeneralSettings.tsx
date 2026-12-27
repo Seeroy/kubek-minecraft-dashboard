@@ -19,10 +19,11 @@ import { SettingsField, SettingsGroup } from "@/shared/ui/settings";
 import { Switch } from "@/shared/ui/switch";
 import { Toggle } from "@/shared/ui/toggle";
 import { ToggleGroup } from "@/shared/ui/toggle-group";
-import { Bell, CircleUser, FolderSync, Gamepad2, Gauge, Globe, Info, Languages, Monitor, Moon, Network, Paintbrush, Palette, RotateCw, Sun } from "lucide-react";
+import { Bell, CircleUser, FolderLock, FolderSync, Gamepad2, Gauge, Globe, Info, Languages, Monitor, Moon, Network, Paintbrush, Palette, RotateCw, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import type { MainConfigFormData } from "../validations/schema";
+import { SshKeyField } from "./ftp/SshKeyField";
 import { FtpPasswordField } from "./ftp/FtpPasswordField";
 import { SkinNameInput } from "./SkinNameInput";
 import { StreamerModeSettings } from "./StreamerModeSettings";
@@ -52,7 +53,7 @@ export default function GeneralSettings({ form }: { form: UseFormReturn<MainConf
   const [soundEnabled, setSoundEnabled] = useNotificationSound();
   const { register, control, formState } = form;
   const { errors, dirtyFields } = formState;
-  const [ftpEnabled, ftpPort] = useWatch({ control, name: ["ftpd.enabled", "ftpd.port"] });
+  const [ftpEnabled, ftpPort, sftpEnabled, sftpPort] = useWatch({ control, name: ["ftpd.enabled", "ftpd.port", "sftpd.enabled", "sftpd.port"] });
   const username = useProfileQuery().data?.username;
   const savedConfig = useMainConfig().data;
   const listen = savedConfig?.listen;
@@ -202,9 +203,9 @@ export default function GeneralSettings({ form }: { form: UseFormReturn<MainConf
         {/* Shared rows keep both inputs level when only the password has a hint */}
         <div
           className="col-span-full grid gap-5 transition-opacity aria-disabled:opacity-45 md:grid-cols-[1fr_140px] md:grid-rows-[auto_auto_auto] md:gap-y-2 md:[&>[data-slot=settings-field]]:row-span-3 md:[&>[data-slot=settings-field]]:grid-rows-subgrid"
-          aria-disabled={!ftpEnabled}
+          aria-disabled={!ftpEnabled && !sftpEnabled}
         >
-          <FtpPasswordField enabled={!!ftpEnabled} />
+          <FtpPasswordField enabled={!!ftpEnabled || !!sftpEnabled} />
           <SettingsField label={t("ftp.port")} icon={Network} changed={!!dirtyFields.ftpd?.port} htmlFor="ftp-port">
             <Input
               id="ftp-port"
@@ -229,6 +230,54 @@ export default function GeneralSettings({ form }: { form: UseFormReturn<MainConf
                 </span>
               </KeyValueItem>
               <KeyValueItem label={t("ftp.port")}>{ftpPort || 21}</KeyValueItem>
+              <KeyValueItem label={t("ftp.user")}>{username || "—"}</KeyValueItem>
+            </KeyValue>
+          </SettingsField>
+        )}
+      </SettingsGroup>
+
+      <SettingsGroup tone="blue" icon={FolderLock} title={t("sftp.title")} description={t("sftp.description")}>
+        <SettingsField label={t("sftp.enable")} icon={FolderLock} hint={t("sftp.enableHint")} changed={!!dirtyFields.sftpd?.enabled} inline>
+          <Controller
+            control={control}
+            name="sftpd.enabled"
+            render={({ field }) => (
+              <Switch
+                checked={!!field.value}
+                onCheckedChange={(checked) => {
+                  field.onChange(checked);
+                  void form.trigger("sftpd");
+                }}
+                aria-label={t("sftp.enable")}
+              />
+            )}
+          />
+        </SettingsField>
+        <SettingsField label={t("sftp.port")} icon={Network} changed={!!dirtyFields.sftpd?.port} htmlFor="sftp-port">
+          <Input
+            id="sftp-port"
+            type="number"
+            className="font-mono"
+            placeholder="2022"
+            disabled={!sftpEnabled}
+            aria-invalid={!!errors.sftpd?.port}
+            {...register("sftpd.port", { setValueAs: toOptionalNumber })}
+          />
+          {error(errors.sftpd?.port?.message)}
+        </SettingsField>
+
+        <SshKeyField enabled={!!sftpEnabled} port={sftpPort || 2022} host={host} username={username ?? ""} />
+
+        {sftpEnabled && (
+          <SettingsField label={t("sftp.details")} icon={Info} hint={t("sftp.hint")} wide>
+            <KeyValue className="rounded-md border border-dashed border-border bg-subtle px-4 py-3 [&_dd]:text-left [&_dd]:font-mono [&_dd]:text-[12.5px]">
+              <KeyValueItem label={t("ftp.host")}>
+                <span className="inline-flex items-center gap-1">
+                  <Private>{host}</Private>
+                  <CopyButton value={host} title={t("ftp.copyHost")} />
+                </span>
+              </KeyValueItem>
+              <KeyValueItem label={t("sftp.port")}>{sftpPort || 2022}</KeyValueItem>
               <KeyValueItem label={t("ftp.user")}>{username || "—"}</KeyValueItem>
             </KeyValue>
           </SettingsField>

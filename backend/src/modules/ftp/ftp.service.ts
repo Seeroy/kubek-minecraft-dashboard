@@ -2,15 +2,10 @@ import { AppEventsService } from "@/core/events/app-events.service";
 import type { FTPService } from "@/core/types/config";
 import { getErrorMessage } from "@/core/utils/error";
 import { extractClientIp } from "@/core/utils/request";
-import { checkSubnetAccess } from "@/core/utils/subnets";
 import { AccountsService } from "@/modules/accounts/accounts.service";
 import { FtpPasswordService } from "@/modules/accounts/ftp-password.service";
 import { ConfigService } from "@/modules/config/config.service";
-import { ipKey } from "@/modules/rate-limit/ip-key";
-import {
-  loginKey,
-  RateLimitService,
-} from "@/modules/rate-limit/rate-limit.service";
+import { RateLimitService } from "@/modules/rate-limit/rate-limit.service";
 import { ServersService } from "@/modules/servers/servers.service";
 import {
   Injectable,
@@ -18,10 +13,9 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from "@nestjs/common";
-import { AccessArea } from "@shared/access/areas";
-import { can } from "@shared/access/can";
 import { FtpServer } from "ftpd";
 import type { Socket } from "net";
+import { authenticateFileLogin, subnetAllowed } from "./file-login";
 import { FtpFs } from "./ftp-fs";
 
 const DEFAULT_PORT = 21;
@@ -145,7 +139,7 @@ export class FtpService implements OnModuleInit, OnModuleDestroy {
   private onConnection(connection: any): void {
     const socket: Socket = connection.socket;
     const ip = extractClientIp({ socket });
-    if (!this.subnetAllowed(ip)) {
+    if (!subnetAllowed(this.configService, ip)) {
       this.logger.warn(`FTP connection from ${ip} rejected by subnet rules`);
       socket.destroy();
       return;
@@ -193,39 +187,23 @@ export class FtpService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  /**
-   * Same limits as the panel login, only the FTP password works,
-   * returns the user id
-   */
   authenticate(
     username: string,
     password: string,
     ip: string | null,
   ): string | null {
-    if (!username || !this.subnetAllowed(ip)) return null;
-    const key = loginKey(ip, username);
-    const name = username.toLowerCase();
-    // Throws while locked, the caller sends 530
-    this.rateLimit.hit("login.ip", ipKey(ip));
-    this.rateLimit.check("login", key);
-    this.rateLimit.check("login.user", name);
-
-    const user = this.accounts.findByUsername(username);
-    // Unknown users go through the same compare
-    const valid = this.ftpPasswords.verify(user?.id ?? "", password);
-    if (!user || !valid) {
-      this.rateLimit.fail("login", key, { username, ip });
-      this.rateLimit.fail("login.user", name, { username, ip });
-      return null;
-    }
-    this.rateLimit.succeed("login", key);
-    this.rateLimit.succeed("login.user", name);
-
-    if (!can(user, AccessArea.FILES, "read")) {
-      this.logger.warn(`FTP login of ${username} without files access`);
-      return null;
-    }
-    return user.id;
+    return authenticateFileLogin(
+      {
+        accounts: this.accounts,
+        ftpPasswords: this.ftpPasswords,
+        config: this.configService,
+        rateLimit: this.rateLimit,
+        logger: this.logger,
+      },
+      username,
+      password,
+      ip,
+    );
   }
 
   private track(userId: string, socket: Socket): void {
@@ -242,12 +220,5 @@ export class FtpService implements OnModuleInit, OnModuleDestroy {
   private dropSessions(userId: string): void {
     for (const socket of this.sessions.get(userId) ?? []) socket.destroy();
     this.sessions.delete(userId);
-  }
-
-  private subnetAllowed(ip: string | null): boolean {
-    return checkSubnetAccess(
-      this.configService.get("subnetsAccessRestriction"),
-      ip,
-    ).allowed;
   }
 }

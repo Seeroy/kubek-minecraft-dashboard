@@ -118,6 +118,36 @@ export const settingsTranslations: TranslationDictionary = {
       serverStats: "Server load sampling",
       serverStatsHint: "CPU and RAM of every server on the dashboard and in monitoring. Turn it off on a weak host, or with the environment variable",
     },
+    sftp: {
+      key: {
+        label: "SSH key login",
+        passwordHint: "Password login is on. A key turns the password off for SFTP",
+        activeHint: (date: string) => `Key only, issued ${date}. The password is off for SFTP`,
+        create: "Issue a key",
+        reissue: "Reissue",
+        remove: "Use password",
+        confirmReissue: {
+          title: "Reissue the key?",
+          description: "The old key stops working right away",
+        },
+        confirmRemove: {
+          title: "Go back to the password?",
+          description: "The key stops working right away",
+        },
+        cancel: "Cancel",
+        downloaded: "The private key is downloaded. The panel does not keep it, there is no second copy",
+        usage: "Before connecting, close the file to other users of your computer",
+        copy: "Copy commands",
+        failed: "Could not change the SSH key",
+      },
+      title: "SFTP service",
+      description: "File access over an encrypted protocol",
+      enable: "Enable SFTP service",
+      enableHint: "Same accounts, access and password as FTP, over an encrypted connection",
+      port: "SFTP port",
+      details: "SFTP connection details",
+      hint: "Without an SSH key use the password from the \"FTP password\" field above",
+    },
     ftp: {
       title: "FTP service",
       description: "File access over FTP",
@@ -694,6 +724,10 @@ export const settingsTranslations: TranslationDictionary = {
   validation: {
     ftp: {
       portRequired: "A port is required while FTP is on",
+      portRange: "The port must be between 1 and 65535",
+    },
+    sftp: {
+      portRequired: "A port is required while SFTP is on",
       portRange: "The port must be between 1 and 65535",
     },
     subnets: {

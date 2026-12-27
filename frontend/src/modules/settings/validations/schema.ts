@@ -2,31 +2,32 @@ import type { ConfigSecrets } from "@shared/types/configs/mainConfig.types";
 import { z } from "zod";
 
 /**
- * FTP configuration schema
+ * FTP and SFTP configuration schema
  * - If enabled is true, the port must be provided and valid
- * - FTP passwords are per account, no global one
+ * - File access passwords are per account, no global one
  */
-const ftpSchema = z
-  .object({
-    enabled: z.boolean(),
-    port: z.number().optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (!data.enabled) return;
-    if (data.port === undefined) {
-      ctx.addIssue({
-        path: ["port"],
-        code: z.ZodIssueCode.custom,
-        message: "modules.settings.validation.ftp.portRequired",
-      });
-    } else if (data.port < 1 || data.port > 65535) {
-      ctx.addIssue({
-        path: ["port"],
-        code: z.ZodIssueCode.custom,
-        message: "modules.settings.validation.ftp.portRange",
-      });
-    }
-  });
+const fileServiceSchema = (kind: "ftp" | "sftp") =>
+  z
+    .object({
+      enabled: z.boolean(),
+      port: z.number().optional(),
+    })
+    .superRefine((data, ctx) => {
+      if (!data.enabled) return;
+      if (data.port === undefined) {
+        ctx.addIssue({
+          path: ["port"],
+          code: z.ZodIssueCode.custom,
+          message: `modules.settings.validation.${kind}.portRequired`,
+        });
+      } else if (data.port < 1 || data.port > 65535) {
+        ctx.addIssue({
+          path: ["port"],
+          code: z.ZodIssueCode.custom,
+          message: `modules.settings.validation.${kind}.portRange`,
+        });
+      }
+    });
 
 /** IPv4 subnet in CIDR notation, e.g. 192.168.0.0/24 */
 export const CIDR_REGEX = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\/(?:3[0-2]|[12]?\d)$/;
@@ -89,7 +90,8 @@ export const telemetrySchema = z.object({
 
 export const createMainConfigSchema = (secrets?: ConfigSecrets) =>
   z.object({
-    ftpd: ftpSchema,
+    ftpd: fileServiceSchema("ftp"),
+    sftpd: fileServiceSchema("sftp"),
     subnetsAccessRestriction: subnetSchema,
     telegramBot: telegramSchema(!!secrets?.["telegramBot.token"].set),
     telemetry: telemetrySchema,

@@ -17,6 +17,7 @@ import { AuditLogsRepository } from "@/modules/database/repositories/audit-logs.
 import { AuthChallengesRepository } from "@/modules/database/repositories/auth-challenges.repository";
 import { ConfigRepository } from "@/modules/database/repositories/config.repository";
 import { FtpCredentialsRepository } from "@/modules/database/repositories/ftp-credentials.repository";
+import { SshKeysRepository } from "@/modules/database/repositories/ssh-keys.repository";
 import { RolesRepository } from "@/modules/database/repositories/roles.repository";
 import { ServersRepository } from "@/modules/database/repositories/servers.repository";
 import { TelegramUsersRepository } from "@/modules/database/repositories/telegram-users.repository";
@@ -38,6 +39,7 @@ import { AccountFtpPasswordController } from "./account-ftp-password.controller"
 import { AccountsController } from "./accounts.controller";
 import { AccountsService } from "./accounts.service";
 import { FtpPasswordService } from "./ftp-password.service";
+import { SshKeyService } from "./ssh-key.service";
 
 const PASSWORD = "correct horse";
 const { ACCOUNTS, CONSOLE } = AccessArea;
@@ -162,6 +164,10 @@ beforeAll(async () => {
       {
         provide: FtpPasswordService,
         useValue: new FtpPasswordService(new FtpCredentialsRepository(sqlite)),
+      },
+      {
+        provide: SshKeyService,
+        useValue: new SshKeyService(new SshKeysRepository(sqlite)),
       },
       { provide: AppEventsService, useValue: events },
       { provide: RolesService, useValue: roles },

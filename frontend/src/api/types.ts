@@ -158,6 +158,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/me/ssh-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the current user signs in to SFTP by key */
+        get: operations["AccountSshKeyController_status"];
+        put?: never;
+        /**
+         * Issue a new SSH key pair
+         * @description SFTP stops taking the password and any older key
+         */
+        post: operations["AccountSshKeyController_issue"];
+        /** Remove the SSH key, SFTP takes the password again */
+        delete: operations["AccountSshKeyController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts": {
         parameters: {
             query?: never;
@@ -4236,6 +4258,16 @@ export interface components {
             /** @description Challenge expiry timestamp (ms epoch) */
             expiresAt?: number;
         };
+        SshKeyStatusDto: {
+            /** @description When the key was issued (ms), null while the password is used */
+            setAt: number | null;
+        };
+        SshKeyIssuedDto: {
+            /** @description Private key, returned only here */
+            privateKey: string;
+            publicKey: string;
+            setAt: number;
+        };
         CreateAccountDto: {
             /**
              * @description Username
@@ -7119,6 +7151,8 @@ export interface components {
             eulaAccepted: boolean;
             /** @description FTP service configuration */
             ftpd: components["schemas"]["FtpServiceDto"];
+            /** @description SFTP service configuration */
+            sftpd?: components["schemas"]["FtpServiceDto"];
             /**
              * @description Whether authorization is enabled
              * @example true
@@ -8197,6 +8231,109 @@ export interface operations {
                 content?: never;
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBodyDto"];
+                };
+            };
+        };
+    };
+    AccountSshKeyController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SshKeyStatusDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBodyDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBodyDto"];
+                };
+            };
+        };
+    };
+    AccountSshKeyController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SshKeyIssuedDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBodyDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBodyDto"];
+                };
+            };
+        };
+    };
+    AccountSshKeyController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBodyDto"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

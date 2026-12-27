@@ -136,8 +136,9 @@ export class KubekController {
       userAgent: req.headers["user-agent"] ?? null,
     });
     auditNote(req, configAudit(before, this.kubekService.snapshot()));
-    // Whoever turns FTP on gets a password
-    if (config.ftpd?.enabled && can(user, AccessArea.FILES, "read")) {
+    // Whoever turns FTP or SFTP on gets a password
+    const turnedOn = config.ftpd?.enabled || config.sftpd?.enabled;
+    if (turnedOn && can(user, AccessArea.FILES, "read")) {
       this.ftpPasswords.ensure(user.id);
     }
     return view;

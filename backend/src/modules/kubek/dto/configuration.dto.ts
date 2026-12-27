@@ -119,6 +119,13 @@ export class ConfigurationDto {
   ftpd: FtpServiceDto;
 
   @ApiProperty({
+    description: "SFTP service configuration",
+    type: FtpServiceDto,
+    required: false,
+  })
+  sftpd?: FtpServiceDto;
+
+  @ApiProperty({
     description: "Whether authorization is enabled",
     example: true,
   })

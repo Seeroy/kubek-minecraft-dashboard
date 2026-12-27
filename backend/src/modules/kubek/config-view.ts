@@ -30,6 +30,7 @@ export function toConfigView(config: IConfiguration): ConfigView {
   const view: IConfiguration = { ...config };
   for (const key of INTERNAL_KEYS) delete view[key];
   if (config.ftpd) view.ftpd = ftpSettings(config.ftpd);
+  if (config.sftpd) view.sftpd = ftpSettings(config.sftpd);
 
   const secrets = {} as ConfigSecrets;
   for (const { path, section, key } of SECRET_FIELDS) {
@@ -62,6 +63,7 @@ export function mergeSecrets(
   delete merged.secrets;
   for (const key of INTERNAL_KEYS) delete merged[key];
   if (patch.ftpd) merged.ftpd = ftpSettings(patch.ftpd);
+  if (patch.sftpd) merged.sftpd = ftpSettings(patch.sftpd);
 
   for (const { section, key } of SECRET_FIELDS) {
     const incoming = patch[section] as Record<string, unknown> | undefined;

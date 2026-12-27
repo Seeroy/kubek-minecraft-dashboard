@@ -94,6 +94,7 @@ export const SAMPLE_ASSISTANT_SETTINGS: AssistantSettingsResponse = {
 
 export const SAMPLE_CONFIG_FORM: MainConfigFormData = {
   ftpd: { enabled: true, port: 21 },
+  sftpd: { enabled: false, port: 2022 },
   subnetsAccessRestriction: { enabled: false, subnets: [] },
   telegramBot: { enabled: true, token: "", chatIds: [], assistant: true },
   telemetry: { enabled: true },

@@ -41,7 +41,7 @@ RUN apt-get update \
 COPY --from=builder /kubek /usr/local/bin/kubek
 RUN chmod +x /usr/local/bin/kubek
 
-# db.sql, servers/, backups/, binaries/java/ are written here, persist via volume
+# db.sql, servers/, backups/, binaries/java/, sftp_host_key are written here, persist via volume
 WORKDIR /data
 VOLUME ["/data"]
 
