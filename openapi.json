@@ -19142,6 +19142,164 @@
         ]
       }
     },
+    "/api/servers/{id}/sleep": {
+      "get": {
+        "operationId": "SleepController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepViewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sleep mode settings and state",
+        "tags": [
+          "Sleep mode"
+        ],
+        "x-access": {
+          "area": "settings",
+          "level": "read"
+        }
+      },
+      "put": {
+        "operationId": "SleepController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SleepSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBodyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change sleep mode settings",
+        "tags": [
+          "Sleep mode"
+        ],
+        "x-access": {
+          "area": "settings",
+          "level": "write"
+        }
+      }
+    },
     "/api/stats/client": {
       "post": {
         "operationId": "StatsController_reportClient",
@@ -29882,6 +30040,86 @@
         },
         "required": [
           "prefs"
+        ]
+      },
+      "SleepViewDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "idleMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "whitelistOnly": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "sleeping": {
+            "type": "boolean"
+          },
+          "lastStartSeconds": {
+            "type": "number",
+            "nullable": true
+          },
+          "unsupported": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "protocol",
+              "docker"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "idleMinutes",
+          "whitelistOnly",
+          "message",
+          "note",
+          "sleeping",
+          "lastStartSeconds",
+          "unsupported"
+        ]
+      },
+      "SleepSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "idleMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "whitelistOnly": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "enabled",
+          "idleMinutes",
+          "whitelistOnly",
+          "message",
+          "note"
         ]
       },
       "ClientPrefsDto": {

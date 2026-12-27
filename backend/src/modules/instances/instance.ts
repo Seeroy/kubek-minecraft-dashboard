@@ -37,6 +37,7 @@ import { IUser } from "@shared/types/user.types";
 import { CrashRestartPolicy } from "./crash-restart";
 import { InstanceConsole } from "./instance-console";
 import { InstanceDiagnostics } from "./instance-diagnostics";
+import type { LaunchHooks } from "./launch-hooks";
 import {
   LaunchCommandBuilder,
   type RconStopPlan,
@@ -57,6 +58,7 @@ export interface ServerInstanceDeps {
   locks: ServerLocksService;
   launcher: LaunchCommandBuilder;
   companionHub: CompanionHub;
+  launchHooks?: LaunchHooks;
 }
 
 export class ServerInstance implements IInstance {
@@ -110,6 +112,7 @@ export class ServerInstance implements IInstance {
   private readonly blueprintResolver: BlueprintResolver;
   private readonly locks: ServerLocksService;
   private readonly launcher: LaunchCommandBuilder;
+  private readonly launchHooks?: LaunchHooks;
 
   constructor(deps: ServerInstanceDeps, config: IServer, serverId?: string) {
     this.serverEventsService = deps.serverEventsService;
@@ -118,6 +121,7 @@ export class ServerInstance implements IInstance {
     this.blueprintResolver = deps.blueprintResolver;
     this.locks = deps.locks;
     this.launcher = deps.launcher;
+    this.launchHooks = deps.launchHooks;
 
     this.config = config;
     this.serverId = serverId || generateRandomString(16);
@@ -370,6 +374,7 @@ export class ServerInstance implements IInstance {
       });
     }
 
+    await this.launchHooks?.run(this.serverId);
     this.console.reset();
     this.exitRequested = false;
     this.updateStatus(ServerStatus.STARTING);
@@ -467,7 +472,11 @@ export class ServerInstance implements IInstance {
   }
 
   async stop(byUser?: IUser): Promise<boolean> {
-    if (!this.serverRuntime || !this.isRunning()) return false;
+    if (!this.serverRuntime || !this.isRunning()) {
+      if (this.shuttingDown) return false;
+      // Stopping a sleeping server calls off the wake up
+      return (await this.launchHooks?.release(this.serverId)) ?? false;
+    }
     // Second stop waits for the first one
     if (this.pendingStop.current) return this.pendingStop.current;
 
@@ -493,12 +502,19 @@ export class ServerInstance implements IInstance {
 
   private async stopThroughRcon(plan: RconStopPlan): Promise<void> {
     try {
-      if (!Number.isInteger(plan.port) || plan.port <= 0) throw new Error("no RCON port");
+      if (!Number.isInteger(plan.port) || plan.port <= 0)
+        throw new Error("no RCON port");
       await rconCommand(plan, plan.command);
       this.writeLog(`[kubek] Sent "${plan.command}" over RCON`);
     } catch (error) {
-      this.writeLog(`[kubek] RCON stop failed (${getErrorMessage(error)}), sending SIGTERM`);
-      await this.serverRuntime?.stop({ type: "signal", signal: "SIGTERM", timeoutSec: plan.timeoutSec });
+      this.writeLog(
+        `[kubek] RCON stop failed (${getErrorMessage(error)}), sending SIGTERM`,
+      );
+      await this.serverRuntime?.stop({
+        type: "signal",
+        signal: "SIGTERM",
+        timeoutSec: plan.timeoutSec,
+      });
     }
   }
 
@@ -590,7 +606,9 @@ export class ServerInstance implements IInstance {
     );
     if (!this.blueprint) {
       const port = fromProperties ?? this.port;
-      return port ? [{ key: "game", port, protocol: "tcp", primary: true }] : [];
+      return port
+        ? [{ key: "game", port, protocol: "tcp", primary: true }]
+        : [];
     }
     const scope = this.blueprintResolver.buildScope(this.blueprint, {
       serverId: this.serverId,

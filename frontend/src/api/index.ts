@@ -20,6 +20,7 @@ import { serverFoldersApi } from "./server-folders/server-folders.api";
 import { serverTypesApi } from "./server-types/server-types.api";
 import { serversApi } from "./servers/servers.api";
 import { sessionsApi } from "./sessions/sessions.api";
+import { sleepApi } from "./sleep/sleep.api";
 import { statsApi } from "./stats/stats.api";
 import { notificationsApi } from "./notifications/notifications.api";
 import { systemMonitoringApi } from "./system-monitoring/system-monitoring.api";
@@ -41,6 +42,7 @@ export const api = {
   telegramBot: telegramBotApi,
   backups: backupsApi,
   sessions: sessionsApi,
+  sleep: sleepApi,
   apiKeys: apiKeysApi,
   twofa: twofaApi,
   preferences: preferencesApi,
@@ -71,6 +73,7 @@ export * from "./audit-log";
 export * from "./auth";
 export * from "./backups";
 export * from "./companion";
+export * from "./sleep";
 export * from "./extensions";
 export * from "./files";
 export * from "./java";

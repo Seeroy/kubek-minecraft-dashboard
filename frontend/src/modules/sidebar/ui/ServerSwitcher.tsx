@@ -21,6 +21,7 @@ import { useSidebarStore } from "@/shared/stores/sidebar-store";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
 import { Kbd } from "@/shared/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { viewStatus, type ViewStatus } from "@/modules/server/hooks/useServerMeta";
 import { StatusDot } from "@/shared/ui/status-dot";
 import { menuButton, menuLabel } from "@/shared/ui/styles";
 import { AccessArea } from "@shared/access/areas";
@@ -28,7 +29,8 @@ import { ServerStatus } from "@shared/types/server/server.types";
 import { ChevronDown, LayoutGrid, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
-const statusTone: Record<ServerStatus, string> = {
+const statusTone: Record<ViewStatus, string> = {
+  sleeping: "text-c-purple",
   [ServerStatus.RUNNING]: "text-success",
   [ServerStatus.STOPPED]: "text-danger",
   [ServerStatus.STARTING]: "text-warn",
@@ -62,7 +64,7 @@ export function ServerSwitcher() {
   const hasFolders = groups.some((g) => g.folder);
 
   const blueprint = useBlueprint(selectedServer?.blueprintId);
-  const status = selectedServer ? liveStatus(selectedServer, statuses[selectedServer.id]) : null;
+  const status = selectedServer ? viewStatus(selectedServer, liveStatus(selectedServer, statuses[selectedServer.id])) : null;
   const version = selectedServer?.variables?.GAME_VERSION;
   const coreLabel = [blueprint?.shortName ?? blueprint?.name, version].filter(Boolean).join(" ");
 
@@ -92,7 +94,7 @@ export function ServerSwitcher() {
             {selectedServer?.name ?? t("serversList.noServerSelected")}
           </b>
           {status && (
-            <span className={cn("truncate text-[11.5px] font-medium", statusTone[status])}>
+            <span className={cn("truncate text-[11.5px] font-medium", statusTone[status])} title={status === "sleeping" ? tStatus("sleepingHint") : undefined}>
               {tStatus(status)}
               {coreLabel && <span className="font-normal text-muted-foreground"> · {coreLabel}</span>}
             </span>
@@ -205,7 +207,7 @@ function SwitcherItem({
           {max ? `${online}/${max}` : online}
         </span>
       )}
-      <StatusDot status={status} />
+      <StatusDot status={viewStatus(server, status)} />
     </button>
   );
 }

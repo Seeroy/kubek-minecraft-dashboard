@@ -22,6 +22,7 @@ import { ServerFoldersRepository } from "./repositories/server-folders.repositor
 import { ServerModpacksRepository } from "./repositories/server-modpacks.repository";
 import { ServerModsRepository } from "./repositories/server-mods.repository";
 import { ServerPluginsRepository } from "./repositories/server-plugins.repository";
+import { ServerSleepRepository } from "./repositories/server-sleep.repository";
 import { ServersRepository } from "./repositories/servers.repository";
 import { TelegramUsersRepository } from "./repositories/telegram-users.repository";
 import { UserSessionsRepository } from "./repositories/user-sessions.repository";
@@ -41,6 +42,7 @@ import { SqliteProvider } from "./sqlite.provider";
     ServerPluginsRepository,
     ServerModsRepository,
     ServerModpacksRepository,
+    ServerSleepRepository,
     NetworksRepository,
     TelegramUsersRepository,
     OtpCodesRepository,
@@ -71,6 +73,7 @@ import { SqliteProvider } from "./sqlite.provider";
     ServerPluginsRepository,
     ServerModsRepository,
     ServerModpacksRepository,
+    ServerSleepRepository,
     NetworksRepository,
     TelegramUsersRepository,
     OtpCodesRepository,

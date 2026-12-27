@@ -8,6 +8,7 @@ export const SERVER_SETTINGS_TABS = [
   "world",
   "network",
   "other",
+  "sleep",
   "velocity",
   "companion",
   "configs",

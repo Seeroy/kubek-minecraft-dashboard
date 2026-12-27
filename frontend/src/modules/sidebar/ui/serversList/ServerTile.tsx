@@ -50,12 +50,12 @@ export const ServerTile = memo(function ServerTile({ server, live }: { server: S
         <ServerAvatar serverId={server.id} name={server.name} className="size-9 rounded-md" />
         <div className="min-w-0 flex-1">
           <b className="block truncate text-[13.5px] font-semibold">{server.name}</b>
-          <span className={cn("block truncate text-xs font-medium", item.creating ? "text-primary" : statusTextTone[meta.status])}>
-            {item.creating ? item.creating.message : tStatus(meta.status)}
+          <span className={cn("block truncate text-xs font-medium", item.creating ? "text-primary" : statusTextTone[meta.view])} title={meta.view === "sleeping" ? tStatus("sleepingHint") : undefined}>
+            {item.creating ? item.creating.message : tStatus(meta.view)}
           </span>
         </div>
         {!item.creating && !item.selectionMode && <ServerActionsMenu server={server} />}
-        <StatusDot status={meta.status} />
+        <StatusDot status={meta.view} />
       </div>
 
       {item.creating ? (

@@ -49,6 +49,9 @@ export const sidebarTranslations: TranslationDictionary = {
     ram: "RAM",
   },
   serverControls: {
+    wake: "Wake",
+    wakeHint: "Start the server without waiting for players",
+    stopSleeping: "Turn off, a join no longer wakes it",
     stopping: "Stopping...",
     noServerSelected: "No server selected",
     start: "Start",

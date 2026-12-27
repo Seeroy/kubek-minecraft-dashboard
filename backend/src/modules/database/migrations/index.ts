@@ -23,6 +23,7 @@ import { assistantUsage } from "./022-assistant-usage";
 import { assistantAttachments } from "./023-assistant-attachments";
 import { assistantCachedTokens } from "./024-assistant-cached-tokens";
 import { apiKeys } from "./025-api-keys";
+import { serverSleep } from "./027-server-sleep";
 import { schedulerAutomations } from "./026-scheduler-automations";
 import type { Migration } from "./migration.types";
 
@@ -191,5 +192,11 @@ export const MIGRATIONS: Migration[] = [
     name: "scheduler-automations",
     up: schedulerAutomations,
     touches: ["scheduled_tasks", "scheduled_task_runs"],
+  },
+  {
+    version: 27,
+    name: "server-sleep",
+    up: serverSleep,
+    touches: ["server_sleep"],
   },
 ];

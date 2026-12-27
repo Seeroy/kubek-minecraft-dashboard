@@ -49,6 +49,9 @@ export const sidebarTranslations: TranslationDictionary = {
     ram: "ОЗУ",
   },
   serverControls: {
+    wake: "Разбудить",
+    wakeHint: "Запустить сервер, не дожидаясь игроков",
+    stopSleeping: "Выключить совсем, вход игрока не разбудит сервер",
     stopping: "Останавливается...",
     noServerSelected: "Сервер не выбран",
     start: "Запустить",

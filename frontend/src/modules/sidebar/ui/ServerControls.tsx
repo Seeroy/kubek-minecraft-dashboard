@@ -3,7 +3,7 @@
 import { SlotMounts, useExtensionSlotMounts } from "@/modules/extensions";
 import { useServerStatus, useServerStore } from "@/modules/server";
 import { useServerActions } from "@/modules/server/hooks/useServerActions";
-import { isOffline } from "@/modules/server/hooks/useServerMeta";
+import { isOffline, viewStatus } from "@/modules/server/hooks/useServerMeta";
 import { useServerItemAccess } from "@/modules/sidebar/hooks/useServerItemAccess";
 import { useServersModal } from "@/modules/sidebar/store/servers-modal.store";
 import { useServersListActions } from "@/modules/sidebar/ui/serversList/useServersListActions";
@@ -54,6 +54,7 @@ export default function ServerControls() {
     status === ServerStatus.RUNNING || status === ServerStatus.STARTING;
   const running = status === ServerStatus.RUNNING;
   const id = selectedServer.id;
+  const asleep = viewStatus(selectedServer, status) === "sleeping";
   const hasMenu =
     access.duplicate ||
     access.rename ||
@@ -93,15 +94,29 @@ export default function ServerControls() {
           type="button"
           disabled={pending !== null}
           onClick={() => perform("start")}
-          title={t("startServer")}
+          title={asleep ? t("wakeHint") : t("startServer")}
           className={cn(actionButton, toneClass.green, "min-w-0 flex-1")}
         >
           <Play />
-          <span className="truncate sidebar-mini:hidden">{t("start")}</span>
+          <span className="truncate sidebar-mini:hidden">{asleep ? t("wake") : t("start")}</span>
         </button>
       )}
 
-      {access.power && (
+      {/* Stop for a sleeping server frees the port, joins no longer start it */}
+      {access.power && asleep && (
+        <button
+          type="button"
+          disabled={pending !== null}
+          onClick={() => perform("stop")}
+          title={t("stopSleeping")}
+          className={cn(actionButton, toneClass.red, "min-w-0 flex-1 sidebar-mini:hidden")}
+        >
+          <Square />
+          <span className="truncate">{t("stop")}</span>
+        </button>
+      )}
+
+      {access.power && !asleep && (
         <button
           type="button"
           disabled={!running || pending !== null}

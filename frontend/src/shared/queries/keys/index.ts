@@ -6,6 +6,7 @@ import { auditLogKeys } from "./audit-log.keys";
 import { authKeys } from "./auth.keys";
 import { backupsKeys } from "./backups.keys";
 import { companionKeys } from "./companion.keys";
+import { sleepKeys } from "./sleep.keys";
 import { configKeys } from "./config.keys";
 import { extensionsKeys } from "./extensions.keys";
 import { filesKeys } from "./files.keys";
@@ -39,6 +40,7 @@ export const qk = {
   plugins: pluginsKeys,
   players: playersKeys,
   companion: companionKeys,
+  sleep: sleepKeys,
   mods: modsKeys,
   modpacks: modpacksKeys,
   networks: networksKeys,

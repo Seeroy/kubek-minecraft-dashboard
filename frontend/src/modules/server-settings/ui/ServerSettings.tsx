@@ -14,10 +14,11 @@ import { PageHeader } from "@/shared/ui/page-header";
 import { SaveBar } from "@/shared/ui/settings";
 import { Tabs, TabsContent, TabsCount, TabsList, TabsSeparator, TabsTrigger } from "@/shared/ui/tabs";
 import { AccessArea } from "@shared/access/areas";
-import { BookMarked, Coffee, Earth, FileCog, GamepadDirectional, Network, RectangleEllipsis, RotateCw, Server as ServerIcon, ServerOff, TriangleAlert, Waypoints } from "lucide-react";
+import { BookMarked, Coffee, Earth, FileCog, GamepadDirectional, Moon, Network, RectangleEllipsis, RotateCw, Server as ServerIcon, ServerOff, TriangleAlert, Waypoints } from "lucide-react";
 import LogoMark from "@/shared/ui/logo-mark";
 import { Fragment, useRef, type ComponentType } from "react";
 import { CompanionSettingsTab } from "@/modules/companion/ui/settings/CompanionSettingsTab";
+import { SleepSettingsTab } from "./SleepSettingsTab";
 import { NetworkTab } from "@/modules/networks/ui/NetworkTab";
 import { useSettingsDraft } from "../hooks/useSettingsDraft";
 import type { SettingsTab } from "../lib/schema";
@@ -37,6 +38,7 @@ const TABS: { id: SettingsTab; icon: ComponentType<{ className?: string }>; sepa
   { id: "world", icon: Earth },
   { id: "network", icon: Network },
   { id: "other", icon: RectangleEllipsis },
+  { id: "sleep", icon: Moon, separatorBefore: true },
   { id: "velocity", icon: Waypoints, separatorBefore: true },
   { id: "companion", icon: LogoMark, separatorBefore: true },
   { id: "configs", icon: FileCog, separatorBefore: true },
@@ -78,7 +80,12 @@ function ServerSettingsForm({ server }: { server: Server }) {
       </div>
 
       {/* The network does not live in server.properties, proxies have none */}
-      {active === "velocity" ? (
+      {active === "sleep" ? (
+        // Panel side feature, saved on its own
+        <TabsContent value="sleep">
+          <SleepSettingsTab serverId={server.id} />
+        </TabsContent>
+      ) : active === "velocity" ? (
         <TabsContent value="velocity">
           <NetworkTab serverId={server.id} />
         </TabsContent>

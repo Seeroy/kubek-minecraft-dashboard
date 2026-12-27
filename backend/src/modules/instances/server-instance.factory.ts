@@ -13,6 +13,7 @@ import { Injectable } from "@nestjs/common";
 import type { IServer } from "@shared/types/server/server.types";
 import { ServerInstance, type ServerInstanceDeps } from "./instance";
 import { LaunchCommandBuilder } from "./launch-command-builder";
+import { LaunchHooks } from "./launch-hooks";
 
 /** Creates server instances with all their deps */
 @Injectable()
@@ -31,6 +32,7 @@ export class ServerInstanceFactory {
     locks: ServerLocksService,
     networksRepo: NetworksRepository,
     companionHub: CompanionHubService,
+    launchHooks: LaunchHooks,
   ) {
     this.deps = {
       serverEventsService,
@@ -41,6 +43,7 @@ export class ServerInstanceFactory {
       blueprintResolver,
       locks,
       companionHub,
+      launchHooks,
       launcher: new LaunchCommandBuilder({
         javaService,
         blueprintResolver,

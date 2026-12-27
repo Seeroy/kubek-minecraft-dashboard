@@ -142,9 +142,9 @@ const ServerRow = memo(function ServerRow({ server, live, stats, showUsage, fold
         </div>
       </TableCell>
       <TableCell>
-        <span className={cn("inline-flex items-center gap-2 text-[12.5px] font-medium", statusTextTone[meta.status])}>
-          <StatusDot status={meta.status} />
-          {tStatus(meta.status)}
+        <span className={cn("inline-flex items-center gap-2 text-[12.5px] font-medium", statusTextTone[meta.view])} title={meta.view === "sleeping" ? tStatus("sleepingHint") : undefined}>
+          <StatusDot status={meta.view} />
+          {tStatus(meta.view)}
         </span>
       </TableCell>
       <TableCell className="hidden @3xl/table:table-cell">

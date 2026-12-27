@@ -56,6 +56,8 @@ export const componentsTranslations: TranslationDictionary = {
     toggle: "Toggle page width",
   },
   serverStatus: {
+    sleeping: "Sleeping",
+    sleepingHint: "Starts when a player joins",
     running: "Running",
     stopped: "Stopped",
     starting: "Starting",

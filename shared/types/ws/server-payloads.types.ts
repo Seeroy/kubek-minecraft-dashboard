@@ -8,7 +8,7 @@ import type { IServer, ServerStatus } from "../server/server.types";
 /** Short server row in server:list */
 export type WsServerListItem = Pick<
   IServer,
-  "id" | "name" | "status" | "blueprintId" | "variables"
+  "id" | "name" | "status" | "sleeping" | "blueprintId" | "variables"
 > & {
   folderId: string | null;
 };

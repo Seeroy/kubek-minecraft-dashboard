@@ -18,6 +18,7 @@ export function settingsTabAllowedByBlueprint(
     case "world":
     case "network":
     case "other":
+    case "sleep":
       return hasProperties;
     case "velocity":
       return bp.id === "com.kubek.velocity";

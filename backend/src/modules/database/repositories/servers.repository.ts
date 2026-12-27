@@ -7,6 +7,9 @@ import type {
 import { randomUUID } from "crypto";
 import { SqliteProvider } from "../sqlite.provider";
 
+const SELECT = `SELECT *, (SELECT sleeping FROM server_sleep WHERE serverId = servers.id) AS sleeping
+  FROM servers`;
+
 export abstract class IServersRepository {
   abstract findAll(): IServer[];
 
@@ -26,20 +29,18 @@ export class ServersRepository implements IServersRepository {
   constructor(private readonly sqlite: SqliteProvider) {}
 
   findAll(): IServer[] {
-    const rows = this.sqlite.connection.query("SELECT * FROM servers").all();
+    const rows = this.sqlite.connection.query(SELECT).all();
     return rows.map((r: any) => this.deserialize(r));
   }
 
   findById(id: string): IServer | null {
-    const row = this.sqlite.connection
-      .query("SELECT * FROM servers WHERE id = ?")
-      .get(id);
+    const row = this.sqlite.connection.query(`${SELECT} WHERE id = ?`).get(id);
     return row ? this.deserialize(row) : null;
   }
 
   findByName(name: string): IServer | null {
     const row = this.sqlite.connection
-      .query("SELECT * FROM servers WHERE name = ?")
+      .query(`${SELECT} WHERE name = ?`)
       .get(name);
     return row ? this.deserialize(row) : null;
   }
@@ -111,6 +112,7 @@ export class ServersRepository implements IServersRepository {
   private deserialize(row: any): IServer {
     return {
       id: String(row.id),
+      ...(row.sleeping ? { sleeping: true } : {}),
       name: String(row.name),
       status: String(row.status) as ServerStatus,
       restartOnError: {

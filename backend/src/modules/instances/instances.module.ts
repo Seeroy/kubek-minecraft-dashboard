@@ -1,5 +1,6 @@
 import { CompanionCoreModule } from "@/modules/companion/companion-core.module";
 import { ErrorRecognitionModule } from "@/modules/error-recognition/error-recognition.module";
+import { LaunchHooks } from "@/modules/instances/launch-hooks";
 import { InstancesRegistry } from "@/modules/instances/instances.registry";
 import { ServerInstanceFactory } from "@/modules/instances/server-instance.factory";
 import { JavaModule } from "@/modules/java/java.module";
@@ -14,7 +15,7 @@ import { Global, Module } from "@nestjs/common";
     ServerTypesModule,
     CompanionCoreModule,
   ],
-  providers: [InstancesRegistry, ServerInstanceFactory],
-  exports: [InstancesRegistry, ServerInstanceFactory],
+  providers: [InstancesRegistry, ServerInstanceFactory, LaunchHooks],
+  exports: [InstancesRegistry, ServerInstanceFactory, LaunchHooks],
 })
 export class InstancesModule {}

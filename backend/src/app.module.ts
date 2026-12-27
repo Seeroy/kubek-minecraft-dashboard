@@ -37,6 +37,7 @@ import { ServerLogsModule } from "@/modules/server-logs/server-logs.module";
 import { ServerTypesModule } from "@/modules/server-types/server-types.module";
 import { ServersModule } from "@/modules/servers/servers.module";
 import { SessionsModule } from "@/modules/sessions/sessions.module";
+import { SleepModule } from "@/modules/sleep/sleep.module";
 import { StatsModule } from "@/modules/stats/stats.module";
 import { SystemMonitoringModule } from "@/modules/system-monitoring/system-monitoring.module";
 import { TasksModule } from "@/modules/tasks/tasks.module";
@@ -76,6 +77,7 @@ import { APP_GUARD } from "@nestjs/core";
     BackupsModule,
     SystemMonitoringModule,
     FtpModule,
+    SleepModule,
     StatsModule,
     SessionsModule,
     ScheduledTasksModule,

@@ -34,6 +34,8 @@ export interface IServer {
   id: string;
   name: string;
   status: ServerStatus;
+  /** Stopped by sleep mode, a join starts it again */
+  sleeping?: boolean;
   restartOnError: ServerRestartProps;
   folderId?: string | null;
 

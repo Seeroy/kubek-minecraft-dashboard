@@ -7,6 +7,7 @@ export function toServerListItem(server: IServer): WsServerListItem {
     id: server.id,
     name: server.name,
     status: server.status,
+    sleeping: !!server.sleeping,
     folderId: server.folderId ?? null,
     blueprintId: server.blueprintId,
     variables: server.variables,

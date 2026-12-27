@@ -5,7 +5,14 @@ import { resolveServerStatus } from "@/modules/server/store/server-statuses.stor
 import { useBlueprint } from "@/modules/server-types/api/server-types.queries";
 import { ServerStatus } from "@shared/types/server/server.types";
 
-export const statusTextTone: Record<ServerStatus, string> = {
+/** Sleeping is a stopped server that a join starts again, not a process status */
+export type ViewStatus = ServerStatus | "sleeping";
+
+export const viewStatus = (server: { sleeping?: boolean }, status: ServerStatus): ViewStatus =>
+  server.sleeping && status === ServerStatus.STOPPED ? "sleeping" : status;
+
+export const statusTextTone: Record<ViewStatus, string> = {
+  sleeping: "text-c-purple",
   [ServerStatus.RUNNING]: "text-success",
   [ServerStatus.STOPPED]: "text-muted-foreground",
   [ServerStatus.STARTING]: "text-warn",
@@ -26,6 +33,8 @@ export function useServerMeta(server: Server, live: ServerStatusData | null | un
 
   return {
     status,
+    // What to show, status stays for the logic
+    view: viewStatus(server, status),
     running: status === ServerStatus.RUNNING,
     players: status === ServerStatus.RUNNING && typeof online === "number" ? { online, max } : null,
     version: version != null ? String(version) : null,

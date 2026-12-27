@@ -65,6 +65,8 @@ export const componentsTranslations: TranslationDictionary = {
     toggle: "Переключить ширину страницы",
   },
   serverStatus: {
+    sleeping: "Спит",
+    sleepingHint: "Запустится, когда зайдёт игрок",
     running: "Запущен",
     stopped: "Остановлен",
     starting: "Запускается",

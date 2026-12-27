@@ -78,6 +78,7 @@ Run all of your servers from one web UI: create them, tweak their configs, watch
 - Color themes, your own theme editor, and a streamer mode that hides personal data on screen
 - Server types are described by **blueprints**, and a panel **extension system** can bolt on new features, UI, event handlers and even its own permissions. Both install in a couple of clicks from a catalog on GitHub
 - Optional built-in FTP server
+- Sleep mode: an empty server stops and wakes when someone joins
 - Full English and Russian throughout
 
 ---
