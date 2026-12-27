@@ -25,6 +25,7 @@ import { NetworksModule } from "@/modules/networks/networks.module";
 import { ContentUpdatesModule } from "@/modules/content-updates/content-updates.module";
 import { ModsModule } from "@/modules/mods/mods.module";
 import { NotificationsModule } from "@/modules/notifications/notifications.module";
+import { PanelJournalModule } from "@/modules/panel-journal/panel-journal.module";
 import { PermissionsModule } from "@/modules/permissions/permissions.module";
 import { PlayersModule } from "@/modules/players/players.module";
 import { RateLimitModule } from "@/modules/rate-limit/rate-limit.module";
@@ -85,6 +86,7 @@ import { APP_GUARD } from "@nestjs/core";
     HeadsModule,
     HealthModule,
     PlayersModule,
+    PanelJournalModule,
     AssistantModule,
     McpModule,
   ],

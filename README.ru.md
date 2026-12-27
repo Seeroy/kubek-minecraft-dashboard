@@ -226,6 +226,7 @@ chmod +x Kubek-*-linux-x64
 | `servers/`       | Все файлы Minecraft-серверов        |
 | `backups/`       | Архивы бэкапов                      |
 | `binaries/java/` | Автоматически скачанные версии Java |
+| `logs/` | Лог панели: ошибки, остановки, нагрузка |
 
 ### За reverse proxy
 

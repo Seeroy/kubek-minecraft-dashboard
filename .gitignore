@@ -13,6 +13,7 @@ shared/vfs.js
 
 # logs
 *.log
+**/logs/kubek.state.json
 report.*.json
 
 # dotenv environment variable files

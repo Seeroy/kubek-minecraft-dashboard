@@ -226,6 +226,7 @@ Everything lives in the working directory (`/data` in Docker) — mount it as a 
 | `servers/`       | All Minecraft server files      |
 | `backups/`       | Backup archives                 |
 | `binaries/java/` | Auto-downloaded Java runtimes   |
+| `logs/`          | Panel log: errors, stops, load  |
 
 ### Behind a reverse proxy
 
