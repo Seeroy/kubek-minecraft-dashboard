@@ -7,6 +7,7 @@ import { authKeys } from "./auth.keys";
 import { backupsKeys } from "./backups.keys";
 import { companionKeys } from "./companion.keys";
 import { sleepKeys } from "./sleep.keys";
+import { worldMapKeys } from "./world-map.keys";
 import { configKeys } from "./config.keys";
 import { extensionsKeys } from "./extensions.keys";
 import { filesKeys } from "./files.keys";
@@ -41,6 +42,7 @@ export const qk = {
   players: playersKeys,
   companion: companionKeys,
   sleep: sleepKeys,
+  worldMap: worldMapKeys,
   mods: modsKeys,
   modpacks: modpacksKeys,
   networks: networksKeys,

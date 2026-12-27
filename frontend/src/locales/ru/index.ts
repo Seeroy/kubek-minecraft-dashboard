@@ -27,6 +27,7 @@ import { playersTranslations } from "./modules/players";
 import { pluginsTranslations } from "./modules/plugins";
 import { schedulerTranslations } from "./modules/scheduler";
 import { serverSettingsTranslations } from "./modules/serverSettings";
+import { worldMapTranslations } from "./modules/worldMap";
 import { serverTypesTranslations } from "./modules/serverTypes";
 import { settingsTranslations } from "./modules/settings";
 import { sharedTranslations } from "./modules/shared";
@@ -61,6 +62,7 @@ export const ruTranslations: TranslationDictionary = {
     assistant: assistantTranslations,
     oobe: oobeTranslations,
     serverSettings: serverSettingsTranslations,
+    worldMap: worldMapTranslations,
     settings: settingsTranslations,
     shared: sharedTranslations,
     sidebar: sidebarTranslations,

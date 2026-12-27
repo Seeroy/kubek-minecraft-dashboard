@@ -43,6 +43,9 @@ export function routeAllowedByBlueprint(
       return bp.features.includes("plugins:modrinth");
     case "/mods":
       return bp.features.includes("mods:fabric");
+    // BlueMap ships as both
+    case "/map":
+      return bp.features.includes("plugins:modrinth") || bp.features.includes("mods:fabric");
     case "/java":
       return bp.variables.some((v) => v.key === "JAVA_VERSION");
     case "/players":

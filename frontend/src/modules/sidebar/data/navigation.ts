@@ -11,6 +11,7 @@ import {
   FolderOpen,
   Gauge,
   LayoutDashboard,
+  Map as MapIcon,
   Package,
   Puzzle,
   ScrollText,
@@ -72,6 +73,12 @@ export const navigation: NavItem[] = [
     href: "/mods",
     icon: Boxes,
     access: [AccessArea.CONTENT, "read"],
+  },
+  {
+    nameKey: "navigation.map",
+    href: "/map",
+    icon: MapIcon,
+    access: [AccessArea.FILES, "read"],
   },
   {
     nameKey: "navigation.backups",
@@ -156,6 +163,7 @@ export const serverScopedRoutes = new Set([
   "/server-settings",
   "/plugins",
   "/mods",
+  "/map",
   "/backups",
   "/scheduler",
 ]);

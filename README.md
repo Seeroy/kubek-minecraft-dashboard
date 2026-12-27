@@ -80,6 +80,7 @@ Run all of your servers from one web UI: create them, tweak their configs, watch
 - Optional built-in FTP server
 - Optional built-in SFTP server: same accounts and rights as FTP, encrypted
 - Sleep mode: an empty server stops and wakes when someone joins
+- World map from BlueMap, viewable in the panel even while the server is stopped
 - Full English and Russian throughout
 
 ---

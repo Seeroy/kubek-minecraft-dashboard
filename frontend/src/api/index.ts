@@ -27,6 +27,7 @@ import { systemMonitoringApi } from "./system-monitoring/system-monitoring.api";
 import { tasksApi } from "./tasks/tasks.api";
 import { telegramBotApi } from "./telegram-bot/telegram-bot.api";
 import { twofaApi } from "./twofa/twofa.api";
+import { worldMapApi } from "./world-map/world-map.api";
 
 export const api = {
   auth: authApi,
@@ -43,6 +44,7 @@ export const api = {
   backups: backupsApi,
   sessions: sessionsApi,
   sleep: sleepApi,
+  worldMap: worldMapApi,
   apiKeys: apiKeysApi,
   twofa: twofaApi,
   preferences: preferencesApi,
@@ -74,6 +76,7 @@ export * from "./auth";
 export * from "./backups";
 export * from "./companion";
 export * from "./sleep";
+export * from "./world-map";
 export * from "./extensions";
 export * from "./files";
 export * from "./java";
