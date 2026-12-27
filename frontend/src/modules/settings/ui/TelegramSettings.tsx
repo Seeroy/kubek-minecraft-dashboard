@@ -4,7 +4,6 @@ import { useNotifications } from "@/modules/notifications";
 import { useStreamerMask } from "@/shared/hooks/useStreamerMode";
 import { useTranslation } from "@/shared/hooks/useTranslation";
 import { cn } from "@/shared/lib/cn";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { FieldError } from "@/shared/ui/field";
@@ -181,12 +180,7 @@ export default function TelegramSettings({ form }: { form: UseFormReturn<MainCon
       <SettingsGroup
         tone="blue"
         icon={Send}
-        title={
-          <span className="flex items-center gap-2">
-            {t("bot.title")}
-            <Badge variant="info">{t("bot.beta")}</Badge>
-          </span>
-        }
+        title={t("bot.title")}
         description={t("bot.description")}
       >
         <SettingsField label={t("bot.enable")} icon={Bell} hint={t("bot.enableHint")} changed={!!dirtyFields.telegramBot?.enabled} inline>

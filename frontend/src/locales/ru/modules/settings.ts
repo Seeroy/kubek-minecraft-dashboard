@@ -200,7 +200,6 @@ export const settingsTranslations: TranslationDictionary = {
     bot: {
       title: "Telegram бот",
       description: "Настройка уведомлений через Telegram бота",
-      beta: "Бета",
       enable: "Включить Telegram бота",
       enableHint: "Получать уведомления через Telegram бота",
       token: "Токен бота",
