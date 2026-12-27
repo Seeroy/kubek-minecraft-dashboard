@@ -6,6 +6,15 @@ export const whatsNewTranslations: TranslationDictionary = {
   gotIt: "Got it",
   fullChangelog: "Full changelog on GitHub",
   releases: {
+    "4-1-4": {
+      sleep: "Sleep mode: an empty server stops and wakes when a player joins",
+      map: "World map from BlueMap right in the panel",
+      sftp: "SFTP server with password or SSH key login",
+      scheduler: "Scheduler: triggers, conditions and multi step tasks",
+      assistant: "The assistant creates and configures servers",
+      panelLog: "The panel log records load and why the panel stopped",
+      updates: "Content updates now match the game version of the server",
+    },
     "4-1-3": {
       players: "All players and a player card, based on Players by @limeskat",
       companion: "Companion 1.1.0: player health, food and level",

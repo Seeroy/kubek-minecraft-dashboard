@@ -11,13 +11,17 @@ import {
   FileCog,
   FileDown,
   FileText,
+  FolderLock,
   Gamepad2,
   Gauge,
   History,
   KeyRound,
   LayoutDashboard,
+  Map as MapIcon,
   MessageSquare,
+  Moon,
   Package,
+  PackageCheck,
   Palette,
   PanelLeft,
   Plug,
@@ -45,6 +49,18 @@ export interface Release {
 
 // Curated highlights shown once after the panel updates to a given version
 export const RELEASES: Release[] = [
+  {
+    version: "4.1.4",
+    highlights: [
+      { icon: Moon, titleKey: "releases.4-1-4.sleep" },
+      { icon: MapIcon, titleKey: "releases.4-1-4.map" },
+      { icon: FolderLock, titleKey: "releases.4-1-4.sftp" },
+      { icon: CalendarClock, titleKey: "releases.4-1-4.scheduler" },
+      { icon: Bot, titleKey: "releases.4-1-4.assistant" },
+      { icon: FileText, titleKey: "releases.4-1-4.panelLog" },
+      { icon: PackageCheck, titleKey: "releases.4-1-4.updates" },
+    ],
+  },
   {
     version: "4.1.3",
     highlights: [

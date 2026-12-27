@@ -163,7 +163,7 @@ curl -fsSL .../install.sh | bash -s -- --docker
 curl -fsSL .../install.sh | bash -s -- --binary
 
 # Custom directory / version / install without starting
-curl -fsSL .../install.sh | bash -s -- --dir /opt/kubek --version v4.1.2 --no-run
+curl -fsSL .../install.sh | bash -s -- --dir /opt/kubek --version v4.1.4 --no-run
 ```
 
 </details>

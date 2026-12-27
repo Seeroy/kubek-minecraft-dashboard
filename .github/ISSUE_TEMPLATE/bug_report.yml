@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: Kubek version / Версия Kubek
-      placeholder: "4.1.2"
+      placeholder: "4.1.4"
     validations:
       required: true
   - type: dropdown
