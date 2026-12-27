@@ -121,6 +121,8 @@ function InstallPluginModalComponent({ isOpen, onClose, kind, server, projectId,
     return selected && !shown.includes(selected) ? [...shown, selected] : shown;
   };
   const compatible = !gameVersion || !selected || selected.game_versions.includes(gameVersion);
+  // The server refuses mods built for another MC version
+  const blocked = kind === "mod" && !compatible;
   const coreLabel = [blueprint?.shortName ?? blueprint?.name, gameVersion].filter(Boolean).join(" ");
   const data = project.data;
 
@@ -156,7 +158,7 @@ function InstallPluginModalComponent({ isOpen, onClose, kind, server, projectId,
                       <p className="text-muted-foreground">{t("noVersions")}</p>
                     ) : (
                       <RadioGroup
-                        value={selectedId}
+                        value={selectedId ?? ""}
                         onValueChange={(value) => setChosen(value as string)}
                         className="flex scrollbar-thin max-h-72 flex-col gap-0 overflow-y-auto rounded-lg border border-border"
                       >
@@ -206,7 +208,7 @@ function InstallPluginModalComponent({ isOpen, onClose, kind, server, projectId,
                     <Plate tone={compatible ? "green" : "amber"} size="sm">
                       {compatible ? <Check /> : <AlertTriangle />}
                     </Plate>
-                    <span>{compatible ? t("compatible", coreLabel, server.name) : t("incompatible", selected.game_versions.at(-1) ?? "?", gameVersion)}</span>
+                    <span>{compatible ? t("compatible", coreLabel, server.name) : t(blocked ? "blocked" : "incompatible", selected.game_versions.at(-1) ?? "?", gameVersion)}</span>
                   </div>
                 </Section>
               )}
@@ -270,7 +272,7 @@ function InstallPluginModalComponent({ isOpen, onClose, kind, server, projectId,
               {t("cancel")}
             </Button>
             {canInstall && (
-              <Button onClick={submit} disabled={!selected}>
+              <Button onClick={submit} disabled={!selected || blocked}>
                 <Download />
                 {record ? tk("install.update") : tk("install.title")}
               </Button>

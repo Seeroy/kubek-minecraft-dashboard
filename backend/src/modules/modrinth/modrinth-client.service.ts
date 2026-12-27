@@ -108,13 +108,20 @@ export class ModrinthClient {
   }
 
   /** Look versions up by file hashes, unknown hashes are absent from the result */
-  getVersionsByHashes(
+  async getVersionsByHashes(
     hashes: string[],
     algorithm: "sha1" | "sha512",
   ): Promise<ModrinthVersionFilesResponse> {
-    if (hashes.length === 0) return Promise.resolve({});
-    return this.http
-      .post("version_files", { json: { hashes, algorithm } })
-      .json<ModrinthVersionFilesResponse>();
+    const found: ModrinthVersionFilesResponse = {};
+    // One request at a time, a huge folder shouldn't burn the rate limit
+    for (let i = 0; i < hashes.length; i += BULK_CHUNK) {
+      const page = await this.http
+        .post("version_files", {
+          json: { hashes: hashes.slice(i, i + BULK_CHUNK), algorithm },
+        })
+        .json<ModrinthVersionFilesResponse>();
+      Object.assign(found, page);
+    }
+    return found;
   }
 }

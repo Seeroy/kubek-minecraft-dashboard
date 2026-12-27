@@ -126,6 +126,7 @@ export const contentTranslations: TranslationDictionary = {
     compatibility: "Совместимость",
     compatible: (core: string, server: string) => `Совместим с ${core} на ${server}`,
     incompatible: (built: string, server: string) => `Версия собрана для MC ${built}, а сервер на ${server}, может не запуститься`,
+    blocked: (built: string, server: string) => `Версия собрана для MC ${built}, а сервер на ${server}, установить нельзя`,
     dependencies: "Зависимости",
     installDependencies: (n: number) =>
       `${n} ${plural(n, ["требуемая зависимость будет установлена", "требуемые зависимости будут установлены", "требуемых зависимостей будут установлены"])}`,

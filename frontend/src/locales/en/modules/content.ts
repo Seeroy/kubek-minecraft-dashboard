@@ -127,6 +127,7 @@ export const contentTranslations: TranslationDictionary = {
     compatibility: "Compatibility",
     compatible: (core: string, server: string) => `Compatible with ${core} on ${server}`,
     incompatible: (built: string, server: string) => `Built for MC ${built} while the server runs ${server}, it may not start`,
+    blocked: (built: string, server: string) => `Built for MC ${built} while the server runs ${server}, it can't be installed`,
     dependencies: "Dependencies",
     installDependencies: (n: number) => `${n} required ${n === 1 ? "dependency" : "dependencies"} will be installed`,
     alreadyInstalled: "already there",

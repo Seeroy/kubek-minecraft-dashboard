@@ -12,6 +12,11 @@ import {
   type ContentUpdate,
   InstalledContentReader,
 } from "@/modules/modrinth/installed-content-reader";
+import { planDependencies } from "@/modules/modrinth/dependency-planner";
+import { ManualJarScanner } from "@/modules/modrinth/manual-jars";
+import { pickLatestCompatible } from "@/modules/modrinth/modrinth-mappers";
+import { getServerContentPath } from "@/core/utils/serverPath";
+import { promises as fs } from "fs";
 import { ServerTypesRegistry } from "@/modules/server-types/server-types-registry.service";
 import { TasksService } from "@/modules/tasks/tasks.service";
 import { BadRequestException, Logger, NotFoundException } from "@nestjs/common";
@@ -41,7 +46,7 @@ export function resolveServerGameVersion(
   server: IServer,
 ): string | undefined {
   const manifest = registry.get(server.blueprintId)?.manifest;
-  const versionVar = manifest?.variables.find(
+  const versionVar = manifest?.variables?.find(
     (variable) => variable.options?.from === "versions",
   );
   if (!versionVar) return undefined;
@@ -88,8 +93,11 @@ export abstract class ModrinthContentService {
   protected readonly logger: Logger;
   protected readonly installer: ContentInstaller;
   private readonly installedReader: InstalledContentReader;
+  private readonly manualJars: ManualJarScanner;
   // Last known updates per server, from the background check or the installed list
   private readonly pendingUpdates = new Map<string, ContentUpdate[]>();
+  // Installs of one server run in turn, so two updates can't fetch a dependency twice
+  private readonly installQueues = new Map<string, Promise<void>>();
 
   protected constructor(
     protected readonly serversRepository: ServersRepository,
@@ -104,6 +112,7 @@ export abstract class ModrinthContentService {
       contentRepository,
       tasksService,
     );
+    this.manualJars = new ManualJarScanner(modrinth, config.folder);
     this.installedReader = new InstalledContentReader(
       modrinth,
       config.folder,
@@ -154,6 +163,7 @@ export abstract class ModrinthContentService {
       serverId,
       this.contentRepository.findByServer(serverId),
       this.config.resolveGameVersion?.(server),
+      this.loadersFor(server),
     );
     this.pendingUpdates.set(
       serverId,
@@ -186,6 +196,7 @@ export abstract class ModrinthContentService {
       records,
       this.config.resolveGameVersion?.(server),
       pauseMs,
+      this.loadersFor(server),
     );
     this.pendingUpdates.set(serverId, updates);
     return updates;
@@ -215,10 +226,13 @@ export abstract class ModrinthContentService {
       dto.versionId,
     );
     const dependencies = await this.collectDependencies(
+      server,
       context.version,
       dto.installDependencies ?? false,
       dto.dependencies,
     );
+    // Fail before anything is downloaded
+    await this.planInstall(server, dependencies);
 
     const taskId = this.startTask(
       userId,
@@ -233,11 +247,13 @@ export abstract class ModrinthContentService {
       TaskErrorCode.CONTENT_INSTALL_FAILED,
       "Failed to install",
       () =>
-        this.executeInstallTask(taskId, {
-          serverId: server.id,
-          projectContext: context,
-          dependencies,
-        }),
+        this.inTurn(server.id, () =>
+          this.executeInstallTask(taskId, {
+            serverId: server.id,
+            projectContext: context,
+            dependencies,
+          }),
+        ),
     );
 
     return { taskId };
@@ -256,10 +272,12 @@ export abstract class ModrinthContentService {
       dto.versionId,
     );
     const dependencies = await this.collectDependencies(
+      server,
       context.version,
       dto.reinstall ?? false,
       dto.dependencies,
     );
+    await this.planInstall(server, dependencies);
 
     const taskId = this.startTask(
       userId,
@@ -274,12 +292,14 @@ export abstract class ModrinthContentService {
       TaskErrorCode.CONTENT_UPDATE_FAILED,
       "Failed to update",
       () =>
-        this.executeInstallTask(taskId, {
-          serverId: server.id,
-          projectContext: context,
-          dependencies,
-          existingRecordOverride: record,
-        }),
+        this.inTurn(server.id, () =>
+          this.executeInstallTask(taskId, {
+            serverId: server.id,
+            projectContext: context,
+            dependencies,
+            existingRecordOverride: record,
+          }),
+        ),
     );
 
     return { taskId };
@@ -329,6 +349,11 @@ export abstract class ModrinthContentService {
     options: InstallTaskOptions,
   ): Promise<void> {
     const { serverId, projectContext } = options;
+    // Planned again, an install ahead in the queue may have brought some in
+    const dependencies = await this.planInstall(
+      this.requireServer(serverId),
+      options.dependencies,
+    );
 
     const mainRecord = await this.installer.installSingle({
       taskId,
@@ -338,12 +363,7 @@ export abstract class ModrinthContentService {
     });
 
     const installedDependencies: ServerPluginRecord[] = [];
-    for (const dependency of options.dependencies) {
-      const context = await this.prepareInstallContext(
-        this.requireServer(serverId),
-        dependency.projectId,
-        dependency.versionId,
-      );
+    for (const context of dependencies) {
       installedDependencies.push(
         await this.installer.installSingle({
           taskId,
@@ -367,6 +387,7 @@ export abstract class ModrinthContentService {
   }
 
   private collectDependencies(
+    server: IServer,
     version: ModrinthVersion,
     installRequired: boolean,
     explicit?: PluginInstallDependencyInput[],
@@ -375,12 +396,73 @@ export abstract class ModrinthContentService {
       installRequired,
       explicit,
       latestVersionOf: async (projectId) =>
-        (await this.getProjectVersions(projectId, {}))[0]?.id,
+        pickLatestCompatible(
+          await this.compatibleVersions(server, projectId),
+          this.loadersFor(server),
+          this.config.resolveGameVersion?.(server),
+        )?.id,
       onLookupError: (projectId, error) =>
         this.logger.warn(
           `Failed to resolve dependency for project ${projectId}: ${getErrorMessage(error)}`,
         ),
     });
+  }
+
+  private loadersFor(server: IServer): string[] {
+    return this.config.loadersFor?.(server) ?? this.config.defaultLoaders;
+  }
+
+  private compatibleVersions(
+    server: IServer,
+    projectId: string,
+  ): Promise<ModrinthVersion[]> {
+    const gameVersion = this.config.resolveGameVersion?.(server);
+    return this.modrinth.getProjectVersions(projectId, {
+      loaders: this.loadersFor(server),
+      gameVersions: gameVersion ? [gameVersion] : undefined,
+    });
+  }
+
+  private async planInstall(
+    server: IServer,
+    dependencies: PluginInstallDependencyInput[],
+  ): Promise<InstallContext[]> {
+    if (dependencies.length === 0) return [];
+    const records = this.contentRepository.findByServer(server.id);
+    const byProject = new Map(records.map((r) => [r.projectId, r]));
+    return planDependencies(dependencies, {
+      loaders: this.loadersFor(server),
+      gameVersion: this.config.resolveGameVersion?.(server),
+      getProject: (id) => this.modrinth.getProject(id),
+      getVersion: (id) => this.modrinth.getVersion(id),
+      listVersions: (id) => this.compatibleVersions(server, id),
+      // A record whose file was deleted by hand counts as missing
+      findInstalled: async (id) => {
+        const record = byProject.get(id);
+        if (!record) return null;
+        const path = getServerContentPath(
+          server.id,
+          this.config.folder,
+          record.fileName,
+        );
+        return fs.access(path).then(
+          () => record,
+          () => null,
+        );
+      },
+      scanManual: () =>
+        this.manualJars.scan(
+          server.id,
+          new Set(records.map((record) => record.fileName)),
+        ),
+    });
+  }
+
+  private inTurn(serverId: string, work: () => Promise<void>): Promise<void> {
+    const previous = this.installQueues.get(serverId) ?? Promise.resolve();
+    const next = previous.then(work, work);
+    this.installQueues.set(serverId, next);
+    return next;
   }
 
   private async prepareInstallContext(
@@ -396,11 +478,21 @@ export abstract class ModrinthContentService {
       );
     }
     // Otherwise a Paper plugin could land in mods/ of a Quilt server
-    const loaders =
-      this.config.loadersFor?.(server) ?? this.config.defaultLoaders;
+    const loaders = this.loadersFor(server);
     if (!version.loaders.some((loader) => loaders.includes(loader))) {
       throw new BadRequestException(
         `${project.title} ${version.version_number} runs on ${version.loaders.join(", ") || "no loader"}, this server takes ${loaders.join(", ")}`,
+      );
+    }
+    // Plugins often run on newer versions than they list, the user may pick one
+    const gameVersion = this.config.resolveGameVersion?.(server);
+    if (
+      this.config.projectType === "mod" &&
+      gameVersion &&
+      !version.game_versions.includes(gameVersion)
+    ) {
+      throw new BadRequestException(
+        `${project.title} ${version.version_number} is not built for Minecraft ${gameVersion}`,
       );
     }
     return { project, version };

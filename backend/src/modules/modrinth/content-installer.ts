@@ -63,7 +63,11 @@ export class ContentInstaller {
     const existing =
       options.existingRecordOverride ??
       this.repository.findByServerAndProject(serverId, project.id);
-    if (existing && existing.versionId === version.id) {
+    if (
+      existing &&
+      existing.versionId === version.id &&
+      existsSync(getServerContentPath(serverId, this.folder, existing.fileName))
+    ) {
       report(100, `${project.title} is already up to date`);
       return existing;
     }
@@ -114,7 +118,12 @@ export class ContentInstaller {
       versionId: version.id,
       fileName: file.filename,
       fileHash,
-      dependencyOf: options.dependencyOf,
+      // Updates and dependency pulls keep the role the record already has
+      dependencyOf: !existing
+        ? options.dependencyOf
+        : options.existingRecordOverride || options.dependencyOf
+          ? existing.dependencyOf
+          : undefined,
     });
   }
 

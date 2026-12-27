@@ -63,8 +63,9 @@ export class InstalledContentReader {
     serverId: string,
     records: ServerPluginRecord[],
     gameVersion?: string,
+    loaders = this.loaders,
   ): Promise<InstalledPluginView[]> {
-    const managed = await this.describeManaged(records, gameVersion);
+    const managed = await this.describeManaged(records, gameVersion, loaders);
     const manual = await this.listManualJars(serverId, records);
     return [...managed, ...manual];
   }
@@ -73,14 +74,15 @@ export class InstalledContentReader {
   // version list per project, a modpack server has dozens of records
   private async describeManaged(
     records: ServerPluginRecord[],
-    gameVersion?: string,
+    gameVersion: string | undefined,
+    loaders: string[],
   ): Promise<InstalledPluginView[]> {
     if (records.length === 0) return [];
     const projectIds = [...new Set(records.map((r) => r.projectId))];
     const [projects, versions, latest] = await Promise.all([
       this.modrinth.getProjects(projectIds),
       this.modrinth.getVersions([...new Set(records.map((r) => r.versionId))]),
-      this.latestVersions(projectIds, gameVersion),
+      this.latestVersions(projectIds, loaders, gameVersion),
     ]);
     const projectById = new Map(projects.map((p) => [p.id, p]));
     const versionById = new Map(versions.map((v) => [v.id, v]));
@@ -107,10 +109,16 @@ export class InstalledContentReader {
     records: ServerPluginRecord[],
     gameVersion: string | undefined,
     pauseMs: number,
+    loaders = this.loaders,
   ): Promise<ContentUpdate[]> {
     if (records.length === 0) return [];
     const projectIds = [...new Set(records.map((r) => r.projectId))];
-    const latest = await this.latestVersions(projectIds, gameVersion, pauseMs);
+    const latest = await this.latestVersions(
+      projectIds,
+      loaders,
+      gameVersion,
+      pauseMs,
+    );
     const candidates = records.filter((record) => {
       const newest = latest.get(record.projectId);
       return newest && newest.id !== record.versionId;
@@ -123,7 +131,10 @@ export class InstalledContentReader {
     ]);
     const installedById = new Map(installed.map((v) => [v.id, v]));
     const updates = candidates.filter((record) =>
-      isNewer(latest.get(record.projectId), installedById.get(record.versionId)),
+      isNewer(
+        latest.get(record.projectId),
+        installedById.get(record.versionId),
+      ),
     );
     if (updates.length === 0) return [];
 
@@ -144,14 +155,17 @@ export class InstalledContentReader {
   /** Newest version per project that runs on this server, cached for a while */
   private async latestVersions(
     projectIds: string[],
+    loaders: string[],
     gameVersion?: string,
     pauseMs = 0,
   ): Promise<Map<string, ModrinthVersion | undefined>> {
     const now = Date.now();
     const result = new Map<string, ModrinthVersion | undefined>();
     const missing: string[] = [];
+    const keyOf = (id: string) =>
+      `${id}|${gameVersion ?? ""}|${loaders.join()}`;
     for (const id of projectIds) {
-      const hit = this.latestCache.get(`${id}|${gameVersion ?? ""}`);
+      const hit = this.latestCache.get(keyOf(id));
       if (hit && now - hit.at < LATEST_TTL_MS) result.set(id, hit.version);
       else missing.push(id);
     }
@@ -159,15 +173,11 @@ export class InstalledContentReader {
     const lookup = async (id: string) => {
       try {
         const versions = await this.modrinth.getProjectVersions(id, {
-          loaders: this.loaders,
+          loaders,
           gameVersions: gameVersion ? [gameVersion] : undefined,
         });
-        const version = pickLatestCompatible(
-          versions,
-          this.loaders,
-          gameVersion,
-        );
-        this.latestCache.set(`${id}|${gameVersion ?? ""}`, {
+        const version = pickLatestCompatible(versions, loaders, gameVersion);
+        this.latestCache.set(keyOf(id), {
           at: Date.now(),
           version,
         });
