@@ -27,8 +27,6 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   access?: AccessRequirement;
-  /** Shows a beta badge next to the label */
-  beta?: boolean;
 }
 
 // Primary navigation shown in the main list
@@ -90,7 +88,6 @@ export const navigation: NavItem[] = [
     nameKey: "navigation.performance",
     href: "/performance",
     icon: Gauge,
-    beta: true,
   },
   {
     nameKey: "navigation.scheduler",

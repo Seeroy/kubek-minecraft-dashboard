@@ -1,5 +1,4 @@
 "use client";
-import { Badge } from "@/shared/ui/badge";
 import { useExtensionSidebarItems, type ExtensionSidebarItem } from "@/modules/extensions";
 import { useServerStore } from "@/modules/server";
 import { useBlueprint } from "@/modules/server-types/api/server-types.queries";
@@ -134,10 +133,6 @@ export default function Navigation() {
             <UpdateIndicator label={t("navigation.updateAvailable")} />
           ) : contentUpdates[item.href] ? (
             <UpdateIndicator label={t("navigation.contentUpdates", contentUpdates[item.href])} />
-          ) : item.beta ? (
-            <Badge variant="warning" className="ml-auto flex-none!">
-              {t("navigation.beta")}
-            </Badge>
           ) : undefined
         }
       />

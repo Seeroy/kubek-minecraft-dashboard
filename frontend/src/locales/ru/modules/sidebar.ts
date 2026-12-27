@@ -7,7 +7,6 @@ export const sidebarTranslations: TranslationDictionary = {
     console: "Консоль",
     map: "Карта",
     performance: "Производительность",
-    beta: "Бета",
     files: "Файлы",
     logViewer: "Логи",
     serverSettings: "Настройки сервера",
